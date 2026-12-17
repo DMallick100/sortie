@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Cartesian3,
   Color,
@@ -20,21 +20,21 @@ interface MissionMapProps {
 /** 3D globe showing a mission's routes. Uses OpenStreetMap unless a Cesium ion token is set. */
 export function MissionMap({ mission }: MissionMapProps) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const [mapError, setMapError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!containerRef.current) return
     const ionToken = import.meta.env.VITE_CESIUM_ION_TOKEN
     if (ionToken) Ion.defaultAccessToken = ionToken
 
-    const viewer = new Viewer(containerRef.current, {
-      baseLayer: ionToken
-        ? undefined
-        : new ImageryLayer(new OpenStreetMapImageryProvider({ url: 'https://tile.openstreetmap.org/' })),
-      baseLayerPicker: false,
-      geocoder: false,
-      timeline: false,
-      animation: false,
-    })
+    let viewer: Viewer
+    try {
+      viewer = createViewer(containerRef.current, ionToken)
+    } catch (error) {
+      console.error('Failed to create the 3D map', error)
+      setMapError('The 3D map could not start. This browser may not support WebGL.')
+      return
+    }
 
     mission.routes.forEach((route) => {
       const positions = route.waypoints.map((wp) =>
@@ -57,5 +57,18 @@ export function MissionMap({ mission }: MissionMapProps) {
     return () => viewer.destroy()
   }, [mission])
 
+  if (mapError) return <p role="alert" style={{ color: '#fff', padding: 24 }}>{mapError}</p>
   return <div ref={containerRef} style={{ position: 'absolute', inset: 0 }} />
+}
+
+function createViewer(container: HTMLElement, ionToken: string | undefined): Viewer {
+  return new Viewer(container, {
+    baseLayer: ionToken
+      ? undefined
+      : new ImageryLayer(new OpenStreetMapImageryProvider({ url: 'https://tile.openstreetmap.org/' })),
+    baseLayerPicker: false,
+    geocoder: false,
+    timeline: false,
+    animation: false,
+  })
 }
