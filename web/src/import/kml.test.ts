@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 // jsdom gives tests the same DOMParser the browser has.
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { strToU8, zipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
 import { haversineM } from '../domain/mission'
 import { DEFAULT_CEILING_M, KmlParseError, parseKml, parseKmz } from './kml'
+import SAMPLE from './fixtures/sample-mission.kml?raw'
 
-const SAMPLE = readFileSync(join(__dirname, 'fixtures', 'sample-mission.kml'), 'utf8')
 
 const kml = (body: string) =>
   `<?xml version="1.0"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>${body}</Document></kml>`
