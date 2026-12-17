@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hand-made sample near Purdue Airport (KLAF). Open it in Google Earth to see it. -->
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>KLAF survey</name>
+    <Folder>
+      <name>Routes</name>
+      <Placemark>
+        <name>uas-1</name>
+        <LineString>
+          <coordinates>
+            -86.9369,40.4123,120
+            -86.9100,40.4300,150
+            -86.9300,40.4450,150
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <LineString>
+          <coordinates>-86.9400,40.4100 -86.9200,40.4100</coordinates>
+        </LineString>
+      </Placemark>
+    </Folder>
+    <Placemark>
+      <name>stadium-tfr</name>
+      <ExtendedData>
+        <Data name="floorM"><value>0</value></Data>
+        <Data name="ceilingM"><value>900</value></Data>
+      </ExtendedData>
+      <Polygon>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>
+              -86.9200,40.4330 -86.9150,40.4330 -86.9150,40.4370 -86.9200,40.4370 -86.9200,40.4330
+            </coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+    </Placemark>
+    <Placemark>
+      <name>launch-point</name>
+      <Point><coordinates>-86.9369,40.4123,0</coordinates></Point>
+    </Placemark>
+  </Document>
+</kml>

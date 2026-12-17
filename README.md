@@ -41,7 +41,7 @@ make web        # http://localhost:5173
 ## Roadmap (14 days)
 
 - [x] Day 1: repo, CI, 3D map, shared mission types
-- [ ] Day 2: KML/KMZ import; route and keep-out zone editing
+- [ ] Day 2: KML/KMZ import and editing (spec: docs/day-02.md)
 - [ ] Days 3–4: multi-UAS kinematic sim at 10x+ speed, live playback
 - [ ] Days 5–6: failure injection, Monte Carlo batches, success-rate report
 - [ ] Days 7–8: 4D deconfliction against OpenSky traffic, resolution suggestions
