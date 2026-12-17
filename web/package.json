@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "postinstall": "node scripts/copy-cesium-assets.mjs"
   },
   "dependencies": {
     "cesium": "^1.148.1",
@@ -23,7 +24,6 @@
     "oxlint": "^1.97.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.3",
-    "vite-plugin-static-copy": "^4.1.1",
     "vitest": "^5.1.2"
   }
 }
