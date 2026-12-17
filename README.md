@@ -1,0 +1,53 @@
+# Sortie
+
+Vendor-neutral mission planning and faster-than-real-time rehearsal for multi-UAS operations.
+
+Plan routes on a 3D globe, rehearse the mission at 10x+ speed under degraded conditions
+(GPS loss, comms loss, attrition, wind), run Monte Carlo batches to estimate mission success,
+deconflict against live air traffic in 4D, and exchange tracks and tasks with external C2
+systems (Anduril Lattice, Cursor-on-Target) through one adapter interface.
+
+> Personal project. Simulated and public data only.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `web/` | React + TypeScript + CesiumJS planner and playback UI |
+| `sim/` | Python rehearsal engine, Monte Carlo runner, deconfliction, adapters |
+| `sim/src/sortie/adapters/` | `Adapter` interface plus one module per external system |
+
+## Run
+
+```bash
+cp .env.example .env
+make setup
+make test
+make web        # http://localhost:5173
+```
+
+## Architecture
+
+```
+ KML/KMZ ─► web planner ──mission──► sim engine ──► Monte Carlo report
+                ▲                        │
+                └──── live tracks ◄──────┤
+                                         ▼
+                                Adapter interface
+                       ┌─────────────┼──────────────┐
+                    Lattice      Cursor-on-Target   OpenSky (ADS-B)
+```
+
+## Roadmap (14 days)
+
+- [x] Day 1: repo, CI, 3D map, shared mission types
+- [ ] Day 2: KML/KMZ import; route and keep-out zone editing
+- [ ] Days 3–4: multi-UAS kinematic sim at 10x+ speed, live playback
+- [ ] Days 5–6: failure injection, Monte Carlo batches, success-rate report
+- [ ] Days 7–8: 4D deconfliction against OpenSky traffic, resolution suggestions
+- [ ] Day 9: Lattice adapter, publish entities
+- [ ] Day 10: Lattice adapter, receive tasks and re-plan; ingest sandbox tracks
+- [ ] Day 11: CoT adapter; ESP32-CAM detections over MQTT (stretch)
+- [ ] Day 12: operator feedback session, changes logged here
+- [ ] Day 13: docs, cleanup, Lattice-free public build
+- [ ] Day 14: 90-second demo video
