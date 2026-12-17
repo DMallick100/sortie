@@ -3,14 +3,8 @@
  * Spec: docs/day-02.md. Tests: kml.test.ts.
  */
 import { strFromU8, unzipSync } from 'fflate'
-import {
-  haversineM,
-  validateRoute,
-  type KeepOutZone,
-  type Mission,
-  type Route,
-  type Waypoint,
-} from '../domain/mission'
+import { retime } from '../domain/editing'
+import { validateRoute, type KeepOutZone, type Mission, type Route } from '../domain/mission'
 
 export const DEFAULT_CRUISE_SPEED_MPS = 15
 export const DEFAULT_CEILING_M = 120
@@ -107,24 +101,15 @@ function parseCoordinates(el: Element, context: string): Coordinate[] {
 function toRoute(placemark: Element, index: number, cruiseSpeedMps: number): Route {
   const assetId = ownName(placemark) || `route-${index + 1}`
   const coords = parseCoordinates(firstDescendant(placemark, 'LineString')!, assetId)
-  const route: Route = { assetId, waypoints: timeWaypoints(coords, cruiseSpeedMps) }
+  const route: Route = { assetId, waypoints: retime(toPoints(coords), cruiseSpeedMps) }
 
   const problems = validateRoute(route)
   if (problems.length > 0) throw new KmlParseError(problems.join('; '))
   return route
 }
 
-/** KML has no timing, so each waypoint's tSec = distance flown so far / cruise speed. */
-function timeWaypoints(coords: readonly Coordinate[], cruiseSpeedMps: number): Waypoint[] {
-  return coords.reduce<Waypoint[]>((waypoints, c) => {
-    const position = { latDeg: c.lat, lonDeg: c.lon, altM: c.alt }
-    const previous = waypoints.at(-1)
-    const tSec = previous
-      ? previous.tSec + haversineM(previous, { ...position, tSec: 0 }) / cruiseSpeedMps
-      : 0
-    return [...waypoints, { ...position, tSec }]
-  }, [])
-}
+const toPoints = (coords: readonly Coordinate[]) =>
+  coords.map((c) => ({ latDeg: c.lat, lonDeg: c.lon, altM: c.alt }))
 
 // ---------- Keep-out zones ----------
 

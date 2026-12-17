@@ -1,0 +1,16 @@
+.app { position: absolute; inset: 0; font: 14px/1.4 system-ui, sans-serif; }
+.panel {
+  position: absolute; top: 12px; left: 12px; width: 240px; padding: 12px;
+  background: rgba(20, 22, 26, 0.88); color: #eee; border-radius: 8px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.panel h1 { font-size: 16px; margin: 0; }
+.button {
+  background: #2b6cb0; color: #fff; border: 0; border-radius: 6px; padding: 6px 10px;
+  cursor: pointer; text-align: center; font: inherit;
+}
+.routes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.route { width: 100%; text-align: left; background: #333; color: #ddd; border: 0; border-radius: 4px; padding: 4px 8px; cursor: pointer; font: inherit; }
+.route.selected { background: #0e7490; color: #fff; }
+.hint { margin: 0; font-size: 12px; color: #aaa; }
+.error { margin: 0; color: #fca5a5; }
