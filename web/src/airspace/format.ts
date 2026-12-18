@@ -1,6 +1,7 @@
 import { formatClock } from '../sim/format'
+import type { DrawnAircraft } from './drawn'
 import type { Conflict } from './report'
-import type { Aircraft, TrafficSourceInfo } from './traffic'
+import type { Aircraft, CreditUsage, TrafficSourceInfo } from './traffic'
 
 const MS_PER_SECOND = 1000
 const SECONDS_PER_MINUTE = 60
@@ -63,4 +64,23 @@ export function predictionNote(conflict: Conflict): string | null {
   return minutes < 1
     ? 'predicted under a minute past its last report'
     : `predicted ${minutes} min past its last report`
+}
+
+/** "42 aircraft in view", or "showing 300 of 812 aircraft in view" when the draw cap applies. */
+export function drawnSummary(drawn: DrawnAircraft): string {
+  return drawn.shown.length < drawn.total
+    ? `showing ${drawn.shown.length} of ${drawn.total} aircraft in view`
+    : `${drawn.total} aircraft in view`
+}
+
+/** "~12 of 400 OpenSky credits used today (estimate) · OpenSky says 388 left". */
+export function creditSummary(credits: CreditUsage): string {
+  const used = `~${credits.usedTodayEstimate} of ${credits.dailyLimit} OpenSky credits used today (estimate)`
+  return credits.remaining === null ? used : `${used} · OpenSky says ${credits.remaining} left`
+}
+
+/** "This view costs 3 credits per refresh, every 45 s." */
+export function viewCostNote(credits: number, pollMs: number): string {
+  const unit = credits === 1 ? 'credit' : 'credits'
+  return `This view costs ${credits} ${unit} per refresh, every ${Math.round(pollMs / MS_PER_SECOND)} s.`
 }

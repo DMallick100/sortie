@@ -2,10 +2,13 @@ import { useState } from 'react'
 import type { Mission } from '../domain/mission'
 import { flyableMission, rehearseBlocker } from '../sim/flyable'
 import { ConflictList } from './ConflictList'
+import type { DrawnAircraft } from './drawn'
 import { sourceSummary } from './format'
 import type { Resolution } from './report'
+import { TrafficStatus } from './TrafficStatus'
 import type { Deconflict, DeconflictState } from './useDeconflict'
 import type { TrafficState } from './useTraffic'
+import type { TrafficView } from './viewport'
 
 const DEFAULT_GROUND_ELEVATION_M = 0
 
@@ -14,13 +17,20 @@ interface AirspacePanelProps {
   readonly showTraffic: boolean
   readonly onShowTrafficChange: (show: boolean) => void
   readonly traffic: TrafficState
+  /** What the camera shows, and whether that's small enough to fetch. */
+  readonly trafficView: TrafficView
+  /** The aircraft drawn on the map (in view, capped). */
+  readonly drawn: DrawnAircraft
   readonly deconflict: Deconflict
   /** `deconflict` narrowed to the current mission (see deconflictFor). */
   readonly current: DeconflictState
   readonly onApplyFix: (resolution: Resolution) => void
 }
 
-/** Live traffic toggle, "Check conflicts", and the conflict list with one-click fixes. */
+/**
+ * Live traffic toggle (traffic follows the camera), "Check conflicts" (always uses the mission's
+ * own area), and the conflict list with one-click fixes.
+ */
 export function AirspacePanel(props: AirspacePanelProps) {
   const { mission, showTraffic, traffic, deconflict, current } = props
   const [groundElevationM, setGroundElevationM] = useState(DEFAULT_GROUND_ELEVATION_M)
@@ -39,14 +49,7 @@ export function AirspacePanel(props: AirspacePanelProps) {
         />
         Show live traffic
       </label>
-      {showTraffic && traffic.snapshot && (
-        <p className="hint" aria-live="polite">
-          <span className={`badge badge-${traffic.snapshot.source}`}>{traffic.snapshot.source}</span>{' '}
-          {traffic.snapshot.aircraft.length} aircraft · {sourceSummary(traffic.snapshot)}
-        </p>
-      )}
-      {showTraffic && traffic.snapshot?.notice && <p className="hint">{traffic.snapshot.notice}</p>}
-      {showTraffic && !traffic.snapshot && !traffic.error && <p className="hint">Loading traffic…</p>}
+      {showTraffic && <TrafficStatus traffic={traffic} view={props.trafficView} drawn={props.drawn} />}
       <label className="hint row">
         Ground elevation (m above sea level)
         <input

@@ -33,6 +33,7 @@ TIMEOUT_SEC = 8.0
 CACHE_TTL_SEC = 10.0
 DEFAULT_RETRY_AFTER_SEC = 60.0
 CACHE_GRID_DEG = 0.1  # boxes are widened to this grid so nearby requests share a cache entry
+GRID_ROUND_DIGITS = 6
 HTTP_OK = 200
 HTTP_TOO_MANY_REQUESTS = 429
 RETRY_AFTER_HEADER = "X-Rate-Limit-Retry-After-Seconds"
@@ -118,11 +119,16 @@ class OpenSkyClient:
 def snap_to_grid(bbox: BoundingBox) -> BoundingBox:
     """Widen the box outward to multiples of CACHE_GRID_DEG (never shrinks it)."""
 
+    # Round the cell count first: -122.5 / 0.1 is -1225.0000000000002 in floating point, and an
+    # already-aligned box must stay exactly as it is.
+    def cells(value: float) -> float:
+        return round(value / CACHE_GRID_DEG, GRID_ROUND_DIGITS)
+
     def down(value: float) -> float:
-        return round(math.floor(value / CACHE_GRID_DEG) * CACHE_GRID_DEG, 6)
+        return round(math.floor(cells(value)) * CACHE_GRID_DEG, GRID_ROUND_DIGITS)
 
     def up(value: float) -> float:
-        return round(math.ceil(value / CACHE_GRID_DEG) * CACHE_GRID_DEG, 6)
+        return round(math.ceil(cells(value)) * CACHE_GRID_DEG, GRID_ROUND_DIGITS)
 
     return BoundingBox(
         lamin=max(-90.0, down(bbox.lamin)),

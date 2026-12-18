@@ -18,11 +18,14 @@ import type { Mission } from '../domain/mission'
 import type { FailurePoint } from '../analysis/report'
 import type { Conflict } from '../airspace/report'
 import type { Aircraft } from '../airspace/traffic'
+import type { ViewRect } from '../airspace/viewport'
 import type { FrameMessage } from '../sim/messages'
 import { createAircraftLayer, showAircraft } from './aircraft'
 import { createConflictLayer, showConflicts } from './conflicts'
+import { parseDevView } from './devView'
 import { createDroneLayer, showFrame } from './drones'
 import { createFailureLayer, showFailures } from './failures'
+import { watchView } from './viewWatch'
 
 const ROUTE_WIDTH_PX = 3
 const WAYPOINT_SIZE_PX = 10
@@ -32,6 +35,7 @@ const ZONE_FILL = Color.RED.withAlpha(0.3)
 const WAYPOINT_ID_PREFIX = 'wp|'
 /** Right-click hit area around the cursor, so small waypoint dots are easy to hit. */
 const PICK_TOLERANCE_PX = 12
+const METERS_PER_KM = 1000
 
 interface MissionMapProps {
   readonly mission: Mission
@@ -40,12 +44,14 @@ interface MissionMapProps {
   readonly frame: FrameMessage | null
   /** Monte Carlo failure locations, drawn as small dots by cause. Empty hides them. */
   readonly failurePoints: readonly FailurePoint[]
-  /** Manned traffic, drawn as arrows along each track. Empty hides it. */
+  /** Manned traffic in view, drawn as arrows along each track. Empty hides it. */
   readonly aircraft: readonly Aircraft[]
   /** Conflicts from the latest check, ringed at their closest approach. Empty hides them. */
   readonly conflicts: readonly Conflict[]
   readonly onAddWaypoint: (latDeg: number, lonDeg: number) => void
   readonly onRemoveWaypoint: (assetId: string, index: number) => void
+  /** What the camera shows, reported once it settles; null when it sees no ground. */
+  readonly onViewChange: (rect: ViewRect | null) => void
 }
 
 /**
@@ -84,7 +90,10 @@ export function MissionMap(props: MissionMapProps) {
     aircraftRef.current = createAircraftLayer(viewer)
     conflictsRef.current = createConflictLayer(viewer)
     const handler = attachClickHandlers(viewer, propsRef)
+    applyDevView(viewer, window.location.search)
+    const stopWatchingView = watchView(viewer, (rect) => propsRef.current.onViewChange(rect))
     return () => {
+      stopWatchingView()
       handler.destroy()
       viewer.destroy()
       viewerRef.current = null
@@ -121,7 +130,7 @@ export function MissionMap(props: MissionMapProps) {
     if (failuresRef.current) showFailures(failuresRef.current, failurePoints)
   }, [failurePoints])
 
-  // 6. Air traffic and conflict highlights, each replaced wholesale when its data changes.
+  // 6. Air traffic (updated in place) and conflict highlights (replaced wholesale).
   const { aircraft, conflicts } = props
   useEffect(() => {
     if (aircraftRef.current) showAircraft(aircraftRef.current, aircraft)
@@ -132,6 +141,15 @@ export function MissionMap(props: MissionMapProps) {
 
   if (mapError) return <p role="alert" style={{ color: '#fff', padding: 24 }}>{mapError}</p>
   return <div ref={containerRef} style={{ position: 'absolute', inset: 0 }} />
+}
+
+/** Dev builds only: `?view=lat,lon,heightKm` starts the camera there (see devView.ts). */
+function applyDevView(viewer: Viewer, search: string): void {
+  const view = import.meta.env.DEV ? parseDevView(search) : null
+  if (!view) return
+  viewer.camera.setView({
+    destination: Cartesian3.fromDegrees(view.lonDeg, view.latDeg, view.heightKm * METERS_PER_KM),
+  })
 }
 
 function createViewer(container: HTMLElement): Viewer {

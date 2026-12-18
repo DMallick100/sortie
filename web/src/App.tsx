@@ -1,9 +1,10 @@
-import { useState, type ChangeEvent, type DragEvent } from 'react'
+import { useMemo, useState, type ChangeEvent, type DragEvent } from 'react'
 import { AirspacePanel } from './airspace/AirspacePanel'
+import { aircraftToDraw } from './airspace/drawn'
 import type { Conflict, Resolution } from './airspace/report'
-import { trafficBox, type Aircraft } from './airspace/traffic'
 import { deconflictFor, useDeconflict } from './airspace/useDeconflict'
 import { useTraffic } from './airspace/useTraffic'
+import { trafficViewFor, type ViewRect } from './airspace/viewport'
 import { AnalysisPanel } from './analysis/AnalysisPanel'
 import { ConnectPanel } from './connect/ConnectPanel'
 import { useConnect } from './connect/useConnect'
@@ -22,7 +23,6 @@ import './App.css'
 const EMPTY_MISSION: Mission = { name: 'Untitled mission', routes: [], keepOutZones: [] }
 const DEFAULT_SPEED = 10
 const NO_FAILURE_POINTS: readonly FailurePoint[] = []
-const NO_AIRCRAFT: readonly Aircraft[] = []
 const NO_CONFLICTS: readonly Conflict[] = []
 
 export default function App() {
@@ -33,7 +33,16 @@ export default function App() {
   const rehearsal = useRehearsal()
   const analysis = useAnalysis()
   const [showTraffic, setShowTraffic] = useState(false)
-  const traffic = useTraffic(showTraffic, trafficBox(mission))
+  // Live traffic follows the camera, not the mission: only what's on screen is fetched and drawn.
+  const [viewRect, setViewRect] = useState<ViewRect | null>(null)
+  const trafficView = useMemo(() => trafficViewFor(viewRect), [viewRect])
+  const inView = trafficView.kind === 'ok' ? trafficView : null
+  const traffic = useTraffic(showTraffic, inView?.request ?? null)
+  // Memoized: the map redraws aircraft when this array changes, not on every rehearsal frame.
+  const drawn = useMemo(
+    () => aircraftToDraw(traffic.snapshot?.aircraft ?? [], inView?.view ?? null),
+    [traffic.snapshot, inView],
+  )
   const deconflict = useDeconflict()
   const [taskMode, setTaskMode] = useState(false)
   const connect = useConnect(handleReplan)
@@ -146,10 +155,11 @@ export default function App() {
         selectedAssetId={selectedAssetId}
         frame={rehearsal.frame}
         failurePoints={currentAnalysis.report?.failurePoints ?? NO_FAILURE_POINTS}
-        aircraft={traffic.snapshot?.aircraft ?? NO_AIRCRAFT}
+        aircraft={drawn.shown}
         conflicts={currentDeconflict.report?.conflicts ?? NO_CONFLICTS}
         onAddWaypoint={handleMapClick}
         onRemoveWaypoint={handleRemoveWaypoint}
+        onViewChange={setViewRect}
       />
       <aside className="panel">
         <h1>{mission.name}</h1>
@@ -184,6 +194,8 @@ export default function App() {
           showTraffic={showTraffic}
           onShowTrafficChange={setShowTraffic}
           traffic={traffic}
+          trafficView={trafficView}
+          drawn={drawn}
           deconflict={deconflict}
           current={currentDeconflict}
           onApplyFix={handleApplyFix}

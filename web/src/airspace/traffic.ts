@@ -2,16 +2,10 @@
  * Air traffic from GET /api/traffic (sim/src/sortie/airspace_wire.py), validated at the boundary.
  * `source` is "live" only for a fresh OpenSky answer; "recorded" is a saved snapshot.
  */
-import type { Mission } from '../domain/mission'
 import { asObject, bool, list, num, oneOf, optNum, optStr, str, type Json } from '../sim/validate'
 
 export const TRAFFIC_SOURCES = ['live', 'recorded'] as const
 export type TrafficSource = (typeof TRAFFIC_SOURCES)[number]
-
-/** How far past the mission's edges to look; same as TRAFFIC_MARGIN_DEG in airspace_request.py. */
-export const TRAFFIC_MARGIN_DEG = 1
-const MAX_LAT_DEG = 90
-const MAX_LON_DEG = 180
 
 export interface Aircraft {
   readonly icao24: string
@@ -40,8 +34,20 @@ export interface TrafficSourceInfo {
   readonly notice: string | null
 }
 
+/** OpenSky credits spent today (UTC), as counted by our server. */
+export interface CreditUsage {
+  /** Credits this server spent since it started today; other users of the IP aren't counted. */
+  readonly usedTodayEstimate: number
+  /** OpenSky's own count from its last answer, if it sent one. */
+  readonly remaining: number | null
+  readonly dailyLimit: number
+}
+
 export interface TrafficSnapshot extends TrafficSourceInfo {
+  /** The box this answer is for (echoed from the request), so stale answers can be dropped. */
+  readonly bbox: BoundingBox
   readonly aircraft: readonly Aircraft[]
+  readonly credits: CreditUsage
 }
 
 export interface BoundingBox {
@@ -54,7 +60,26 @@ export interface BoundingBox {
 /** Throws ServerMessageError if `data` isn't a well-formed traffic snapshot. */
 export function parseTrafficSnapshot(data: unknown): TrafficSnapshot {
   const obj = asObject(data, 'traffic')
-  return { ...parseSourceInfo(obj), aircraft: list(obj, 'aircraft', parseAircraft) }
+  return {
+    ...parseSourceInfo(obj),
+    bbox: parseBox(obj.bbox),
+    aircraft: list(obj, 'aircraft', parseAircraft),
+    credits: parseCredits(obj.credits),
+  }
+}
+
+function parseBox(value: unknown): BoundingBox {
+  const obj = asObject(value, 'bbox')
+  return { lamin: num(obj, 'lamin'), lomin: num(obj, 'lomin'), lamax: num(obj, 'lamax'), lomax: num(obj, 'lomax') }
+}
+
+function parseCredits(value: unknown): CreditUsage {
+  const obj = asObject(value, 'credits')
+  return {
+    usedTodayEstimate: num(obj, 'usedTodayEstimate'),
+    remaining: optNum(obj, 'remaining'),
+    dailyLimit: num(obj, 'dailyLimit'),
+  }
 }
 
 export function parseSourceInfo(obj: Json): TrafficSourceInfo {
@@ -79,22 +104,5 @@ function parseAircraft(value: unknown): Aircraft {
     verticalRateMps: optNum(obj, 'verticalRateMps'),
     onGround: bool(obj, 'onGround'),
     positionTimeSec: num(obj, 'positionTimeSec'),
-  }
-}
-
-/** Every waypoint and zone corner plus the margin, or null for an empty mission. */
-export function trafficBox(mission: Mission, marginDeg: number = TRAFFIC_MARGIN_DEG): BoundingBox | null {
-  const points = [
-    ...mission.routes.flatMap((r) => r.waypoints.map((w) => [w.latDeg, w.lonDeg] as const)),
-    ...mission.keepOutZones.flatMap((z) => z.polygon),
-  ]
-  if (points.length === 0) return null
-  const lats = points.map(([lat]) => lat)
-  const lons = points.map(([, lon]) => lon)
-  return {
-    lamin: Math.max(-MAX_LAT_DEG, Math.min(...lats) - marginDeg),
-    lomin: Math.max(-MAX_LON_DEG, Math.min(...lons) - marginDeg),
-    lamax: Math.min(MAX_LAT_DEG, Math.max(...lats) + marginDeg),
-    lomax: Math.min(MAX_LON_DEG, Math.max(...lons) + marginDeg),
   }
 }

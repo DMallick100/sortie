@@ -5,9 +5,12 @@ import {
   closestApproach,
   conflictTitle,
   conflictWindow,
+  creditSummary,
+  drawnSummary,
   formatUtcTime,
   predictionNote,
   sourceSummary,
+  viewCostNote,
 } from './format'
 import { parseDeconflictReport } from './report'
 import { parseTrafficSnapshot } from './traffic'
@@ -47,5 +50,30 @@ describe('conflict text', () => {
     expect(predictionNote(zone)).toBeNull()
     expect(predictionNote(plane)).toBe('predicted 4 min past its last report')
     expect(predictionNote({ ...plane, predictionAgeSec: 20 })).toBe('predicted under a minute past its last report')
+  })
+})
+
+describe('viewport traffic summaries', () => {
+  const snapshot = parseTrafficSnapshot(TRAFFIC_JSON)
+
+  it('says when the draw cap hides some aircraft', () => {
+    expect(drawnSummary({ shown: snapshot.aircraft, total: 2 })).toBe('2 aircraft in view')
+    expect(drawnSummary({ shown: snapshot.aircraft.slice(0, 1), total: 812 })).toBe(
+      'showing 1 of 812 aircraft in view',
+    )
+  })
+
+  it('labels the credit count as an estimate and adds OpenSky\'s own count', () => {
+    expect(creditSummary(snapshot.credits)).toBe(
+      '~12 of 400 OpenSky credits used today (estimate) · OpenSky says 388 left',
+    )
+    expect(creditSummary({ ...snapshot.credits, remaining: null })).toBe(
+      '~12 of 400 OpenSky credits used today (estimate)',
+    )
+  })
+
+  it('states what the current view costs', () => {
+    expect(viewCostNote(1, 15_000)).toBe('This view costs 1 credit per refresh, every 15 s.')
+    expect(viewCostNote(3, 45_000)).toBe('This view costs 3 credits per refresh, every 45 s.')
   })
 })

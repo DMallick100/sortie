@@ -7,10 +7,13 @@ import {
   Cartesian2,
   Cartesian3,
   Color,
+  ConstantPositionProperty,
+  ConstantProperty,
   CustomDataSource,
   LabelStyle,
   Math as CesiumMath,
   VerticalOrigin,
+  type Entity,
   type Viewer,
 } from 'cesium'
 import { aircraftLabel } from '../airspace/format'
@@ -31,39 +34,70 @@ export function createAircraftLayer(viewer: Viewer): CustomDataSource {
   return layer
 }
 
-/** Replaces the layer's aircraft with `aircraft` (an empty list clears it). */
+/**
+ * Makes the layer show exactly `aircraft` (an empty list clears it). Aircraft already drawn are
+ * moved in place rather than re-created, so a 15 s refresh doesn't rebuild hundreds of entities.
+ */
 export function showAircraft(layer: CustomDataSource, aircraft: readonly Aircraft[]): void {
-  layer.entities.suspendEvents() // one redraw for the whole batch
-  layer.entities.removeAll()
-  const icon = arrowIcon()
-  aircraft.forEach((plane) =>
-    layer.entities.add({
-      id: `aircraft|${plane.icao24}`,
-      position: Cartesian3.fromDegrees(plane.lonDeg, plane.latDeg),
-      billboard: {
-        image: icon,
-        width: ICON_SIZE_PX,
-        height: ICON_SIZE_PX,
-        color: plane.onGround ? ON_GROUND_COLOR : Color.WHITE,
-        // Rotate against true north (not the screen), so the arrow shows the real track.
-        alignedAxis: Cartesian3.UNIT_Z,
-        rotation: -CesiumMath.toRadians(plane.trackDeg ?? 0),
-        disableDepthTestDistance: ALWAYS_ON_TOP,
-      },
-      label: {
-        text: aircraftLabel(plane),
-        font: LABEL_FONT,
-        fillColor: Color.WHITE,
-        outlineColor: Color.BLACK,
-        outlineWidth: LABEL_OUTLINE_PX,
-        style: LabelStyle.FILL_AND_OUTLINE,
-        verticalOrigin: VerticalOrigin.BOTTOM,
-        pixelOffset: LABEL_OFFSET_PX,
-        disableDepthTestDistance: ALWAYS_ON_TOP,
-      },
-    }),
-  )
-  layer.entities.resumeEvents()
+  const wanted = new Map(aircraft.map((plane) => [aircraftId(plane), plane]))
+  const { entities } = layer
+  entities.suspendEvents() // one redraw for the whole batch
+  entities.values.filter((entity) => !wanted.has(entity.id)).forEach((entity) => entities.remove(entity))
+  wanted.forEach((plane, id) => {
+    const existing = entities.getById(id)
+    if (existing) moveAircraft(existing, plane)
+    else entities.add(newAircraft(id, plane))
+  })
+  entities.resumeEvents()
+}
+
+function aircraftId(plane: Aircraft): string {
+  return `aircraft|${plane.icao24}`
+}
+
+function moveAircraft(entity: Entity, plane: Aircraft): void {
+  entity.position = new ConstantPositionProperty(Cartesian3.fromDegrees(plane.lonDeg, plane.latDeg))
+  if (entity.billboard) {
+    entity.billboard.color = new ConstantProperty(iconColor(plane))
+    entity.billboard.rotation = new ConstantProperty(trackRotation(plane))
+  }
+  if (entity.label) entity.label.text = new ConstantProperty(aircraftLabel(plane))
+}
+
+function newAircraft(id: string, plane: Aircraft): Entity.ConstructorOptions {
+  return {
+    id,
+    position: Cartesian3.fromDegrees(plane.lonDeg, plane.latDeg),
+    billboard: {
+      image: arrowIcon(),
+      width: ICON_SIZE_PX,
+      height: ICON_SIZE_PX,
+      color: iconColor(plane),
+      // Rotate against true north (not the screen), so the arrow shows the real track.
+      alignedAxis: Cartesian3.UNIT_Z,
+      rotation: trackRotation(plane),
+      disableDepthTestDistance: ALWAYS_ON_TOP,
+    },
+    label: {
+      text: aircraftLabel(plane),
+      font: LABEL_FONT,
+      fillColor: Color.WHITE,
+      outlineColor: Color.BLACK,
+      outlineWidth: LABEL_OUTLINE_PX,
+      style: LabelStyle.FILL_AND_OUTLINE,
+      verticalOrigin: VerticalOrigin.BOTTOM,
+      pixelOffset: LABEL_OFFSET_PX,
+      disableDepthTestDistance: ALWAYS_ON_TOP,
+    },
+  }
+}
+
+function iconColor(plane: Aircraft): Color {
+  return plane.onGround ? ON_GROUND_COLOR : Color.WHITE
+}
+
+function trackRotation(plane: Aircraft): number {
+  return -CesiumMath.toRadians(plane.trackDeg ?? 0)
 }
 
 let cachedIcon: HTMLCanvasElement | null = null

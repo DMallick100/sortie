@@ -127,6 +127,14 @@ def test_snap_to_grid_only_ever_grows_the_box():
     assert snap_to_grid(BoundingBox(89.95, 179.95, 90, 180)) == BoundingBox(89.9, 179.9, 90, 180)
 
 
+@pytest.mark.parametrize(
+    "box",
+    [BoundingBox(37.0, -122.5, 38.0, -121.5), BoundingBox(20.5, -89.5, 40.5, -69.5)],
+)
+def test_snap_to_grid_leaves_the_web_apps_half_degree_boxes_alone(box):
+    assert snap_to_grid(box) == box
+
+
 SAN_JOSE = BoundingBox(37.0, -122.5, 38.0, -121.5)
 TWO_PLANES = {
     "time": 1_800_000_000,

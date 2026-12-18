@@ -5,6 +5,7 @@ export const TRAFFIC_JSON = {
   recordedAtSec: null,
   notice: null,
   bbox: { lamin: 39.4, lomin: -87.94, lamax: 41.45, lomax: -85.91 },
+  credits: { usedTodayEstimate: 12, remaining: 388, dailyLimit: 400 },
   aircraft: [
     {
       icao24: 'aab09a',
