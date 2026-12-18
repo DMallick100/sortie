@@ -2,7 +2,7 @@
  * Pure mission edits. Each returns a NEW Mission and never mutates its input,
  * so React sees a new object and redraws.
  */
-import { haversineM, type Mission, type Route, type Waypoint } from './mission'
+import { haversineM, validateRoute, type Mission, type Route, type Waypoint } from './mission'
 
 export const DEFAULT_NEW_WAYPOINT_ALT_M = 120
 
@@ -53,6 +53,16 @@ export function removeWaypoint(
     ...route,
     waypoints: retime(route.waypoints.filter((_, i) => i !== index), cruiseSpeedMps),
   }))
+}
+
+/**
+ * Swaps in a whole new route for the one with the same asset id, e.g. a verified fix from
+ * POST /api/deconflict. Throws if it isn't a valid route, so a bad fix never reaches the plan.
+ */
+export function replaceRoute(mission: Mission, route: Route): Mission {
+  const problems = validateRoute(route)
+  if (problems.length > 0) throw new Error(`Can't apply this route: ${problems.join('; ')}`)
+  return updateRoute(mission, route.assetId, () => route)
 }
 
 /** Adds an empty route with the next free name (uas-1, uas-2, ...). */

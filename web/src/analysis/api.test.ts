@@ -41,7 +41,7 @@ describe('requestAnalysis', () => {
 
   it('rejects a malformed report with a clear message', async () => {
     respondWith(200, { ...REPORT_JSON, successRate: 'lots' })
-    await expect(requestAnalysis(PARAMS)).rejects.toThrow(/unexpected report: Expected successRate/)
+    await expect(requestAnalysis(PARAMS)).rejects.toThrow(/unexpected analysis result: Expected successRate/)
   })
 
   it('rethrows aborts untouched so callers can ignore them', async () => {

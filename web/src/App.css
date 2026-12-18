@@ -24,7 +24,8 @@
 .clock { margin: 0; font: 600 18px/1.2 ui-monospace, monospace; }
 .drones { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
-/* Match the marker colors in src/map/drones.ts (Cesium LIME, GOLD, DODGERBLUE, ORANGERED, GOLDENROD, DARKGRAY). */
+/* Match the marker colors in src/map/drones.ts (Cesium WHITE, LIME, GOLD, DODGERBLUE, ORANGERED, GOLDENROD, DARKGRAY). */
+.status-waiting { background: #ffffff; }
 .status-flying { background: #00ff00; }
 .status-returning { background: #ffd700; }
 .status-complete { background: #1e90ff; }
@@ -55,3 +56,20 @@
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
+
+/* Airspace section. Conflict colors match CONFLICT_COLORS in src/map/conflicts.ts; each conflict
+   also says its kind in words, so color is never the only cue. */
+.airspace { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #333; padding-top: 8px; }
+.airspace h2 { font-size: 14px; margin: 0; }
+.airspace .number { width: 72px; background: #333; color: #eee; border: 0; border-radius: 4px; padding: 2px 4px; font: inherit; }
+.badge { display: inline-block; padding: 0 6px; border-radius: 4px; font-weight: 600; text-transform: uppercase; font-size: 11px; }
+.badge-live { background: #166534; color: #dcfce7; }
+.badge-recorded { background: #92400e; color: #fef3c7; }
+.conflicts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.conflict { display: flex; flex-direction: column; gap: 2px; padding-left: 8px; border-left: 3px solid; }
+.conflict-aircraft { border-color: #ff5a5f; }
+.conflict-drone { border-color: #ffb020; }
+.conflict-zone { border-color: #d94cff; }
+.fixes { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+.button.fix { background: #0e7490; font-size: 12px; text-align: left; }
+.all-clear { margin: 0; color: #86efac; }

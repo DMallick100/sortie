@@ -16,7 +16,11 @@ import {
 import 'cesium/Build/Cesium/Widgets/widgets.css'
 import type { Mission } from '../domain/mission'
 import type { FailurePoint } from '../analysis/report'
+import type { Conflict } from '../airspace/report'
+import type { Aircraft } from '../airspace/traffic'
 import type { FrameMessage } from '../sim/messages'
+import { createAircraftLayer, showAircraft } from './aircraft'
+import { createConflictLayer, showConflicts } from './conflicts'
 import { createDroneLayer, showFrame } from './drones'
 import { createFailureLayer, showFailures } from './failures'
 
@@ -36,12 +40,17 @@ interface MissionMapProps {
   readonly frame: FrameMessage | null
   /** Monte Carlo failure locations, drawn as small dots by cause. Empty hides them. */
   readonly failurePoints: readonly FailurePoint[]
+  /** Manned traffic, drawn as arrows along each track. Empty hides it. */
+  readonly aircraft: readonly Aircraft[]
+  /** Conflicts from the latest check, ringed at their closest approach. Empty hides them. */
+  readonly conflicts: readonly Conflict[]
   readonly onAddWaypoint: (latDeg: number, lonDeg: number) => void
   readonly onRemoveWaypoint: (assetId: string, index: number) => void
 }
 
 /**
- * 3D globe: draws routes, keep-out zones, rehearsal drones, and Monte Carlo failure points.
+ * 3D globe: draws routes, keep-out zones, rehearsal drones, Monte Carlo failure points, air
+ * traffic, and airspace conflicts (each overlay in its own layer).
  * Left-click adds a waypoint, right-click deletes one.
  */
 export function MissionMap(props: MissionMapProps) {
@@ -49,6 +58,8 @@ export function MissionMap(props: MissionMapProps) {
   const viewerRef = useRef<Viewer | null>(null)
   const dronesRef = useRef<CustomDataSource | null>(null)
   const failuresRef = useRef<CustomDataSource | null>(null)
+  const aircraftRef = useRef<CustomDataSource | null>(null)
+  const conflictsRef = useRef<CustomDataSource | null>(null)
   const [mapError, setMapError] = useState<string | null>(null)
   // Click handlers are set up once; this ref lets them always call the latest props.
   const propsRef = useRef(props)
@@ -70,6 +81,8 @@ export function MissionMap(props: MissionMapProps) {
     viewerRef.current = viewer
     dronesRef.current = createDroneLayer(viewer)
     failuresRef.current = createFailureLayer(viewer)
+    aircraftRef.current = createAircraftLayer(viewer)
+    conflictsRef.current = createConflictLayer(viewer)
     const handler = attachClickHandlers(viewer, propsRef)
     return () => {
       handler.destroy()
@@ -77,6 +90,8 @@ export function MissionMap(props: MissionMapProps) {
       viewerRef.current = null
       dronesRef.current = null
       failuresRef.current = null
+      aircraftRef.current = null
+      conflictsRef.current = null
     }
   }, [])
 
@@ -105,6 +120,15 @@ export function MissionMap(props: MissionMapProps) {
   useEffect(() => {
     if (failuresRef.current) showFailures(failuresRef.current, failurePoints)
   }, [failurePoints])
+
+  // 6. Air traffic and conflict highlights, each replaced wholesale when its data changes.
+  const { aircraft, conflicts } = props
+  useEffect(() => {
+    if (aircraftRef.current) showAircraft(aircraftRef.current, aircraft)
+  }, [aircraft])
+  useEffect(() => {
+    if (conflictsRef.current) showConflicts(conflictsRef.current, conflicts)
+  }, [conflicts])
 
   if (mapError) return <p role="alert" style={{ color: '#fff', padding: 24 }}>{mapError}</p>
   return <div ref={containerRef} style={{ position: 'absolute', inset: 0 }} />

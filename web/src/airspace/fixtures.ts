@@ -1,0 +1,105 @@
+/** Well-formed airspace responses as the server sends them (camelCase JSON), for tests. */
+export const TRAFFIC_JSON = {
+  source: 'live',
+  snapshotTimeSec: 1797560636,
+  recordedAtSec: null,
+  notice: null,
+  bbox: { lamin: 39.4, lomin: -87.94, lamax: 41.45, lomax: -85.91 },
+  aircraft: [
+    {
+      icao24: 'aab09a',
+      callsign: 'SWA1483',
+      latDeg: 40.4892,
+      lonDeg: -87.2054,
+      altM: 11582.4,
+      groundSpeedMps: 197.82,
+      trackDeg: 277.77,
+      verticalRateMps: 0,
+      onGround: false,
+      positionTimeSec: 1797560636,
+    },
+    {
+      icao24: 'a1b2c3',
+      callsign: null,
+      latDeg: 40.41,
+      lonDeg: -86.93,
+      altM: null,
+      groundSpeedMps: null,
+      trackDeg: null,
+      verticalRateMps: null,
+      onGround: true,
+      positionTimeSec: 1797560630,
+    },
+  ],
+}
+
+const DETOUR_ROUTE = {
+  assetId: 'uas-1',
+  waypoints: [
+    { latDeg: 40.4123, lonDeg: -86.9369, altM: 120, tSec: 0 },
+    { latDeg: 40.43, lonDeg: -86.91, altM: 150, tSec: 200.7 },
+    { latDeg: 40.43835, lonDeg: -86.91323, altM: 150, tSec: 265.2 },
+    { latDeg: 40.445, lonDeg: -86.93, altM: 150, tSec: 371.9 },
+  ],
+  launchDelaySec: 0,
+}
+
+export const DECONFLICT_JSON = {
+  launchTimeUtc: '2026-12-18T02:30:32+00:00',
+  traffic: { source: 'recorded', snapshotTimeSec: 1797561032, recordedAtSec: 1797560636, notice: 'OpenSky did not answer', aircraftCount: 34 },
+  separation: { aircraft: { horizontalM: 1000, verticalM: 150 }, drone: { horizontalM: 100, verticalM: 30 } },
+  groundElevationM: 185,
+  conflicts: [
+    {
+      id: 'zone|uas-1|stadium-tfr|241',
+      kind: 'zone',
+      assetId: 'uas-1',
+      other: 'stadium-tfr',
+      startTSec: 241,
+      endTSec: 273.5,
+      closest: { tSec: 241, horizontalM: 0, verticalM: 0, latDeg: 40.4339, lonDeg: -86.9151, altM: 150 },
+      predictionAgeSec: null,
+    },
+    {
+      id: 'drone|uas-1|route-2|60',
+      kind: 'drone',
+      assetId: 'uas-1',
+      other: 'route-2',
+      startTSec: 60,
+      endTSec: 62,
+      closest: { tSec: 61, horizontalM: 80.4, verticalM: 12.2, latDeg: 40.41, lonDeg: -86.93, altM: 120 },
+      predictionAgeSec: null,
+    },
+    {
+      id: 'aircraft|route-2|N123|30',
+      kind: 'aircraft',
+      assetId: 'route-2',
+      other: 'N123',
+      startTSec: 30,
+      endTSec: 30,
+      closest: { tSec: 30, horizontalM: 420.6, verticalM: 50, latDeg: 40.41, lonDeg: -86.93, altM: 0 },
+      predictionAgeSec: 245,
+    },
+  ],
+  resolutions: [
+    {
+      assetId: 'uas-1',
+      kinds: ['detour'],
+      description: 'Detour uas-1 around stadium-tfr (+192 m)',
+      route: DETOUR_ROUTE,
+      addedDelaySec: 0,
+      altitudeOffsetM: 0,
+      addedDistanceM: 192.3,
+    },
+    {
+      assetId: 'route-2',
+      kinds: ['delay'],
+      description: 'Delay route-2 launch 90 s',
+      route: { ...DETOUR_ROUTE, assetId: 'route-2', launchDelaySec: 90 },
+      addedDelaySec: 90,
+      altitudeOffsetM: 0,
+      addedDistanceM: 0,
+    },
+  ],
+  unresolved: [],
+}

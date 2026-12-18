@@ -1,9 +1,14 @@
 import { useState, type ChangeEvent, type DragEvent } from 'react'
+import { AirspacePanel } from './airspace/AirspacePanel'
+import type { Conflict, Resolution } from './airspace/report'
+import { trafficBox, type Aircraft } from './airspace/traffic'
+import { deconflictFor, useDeconflict } from './airspace/useDeconflict'
+import { useTraffic } from './airspace/useTraffic'
 import { AnalysisPanel } from './analysis/AnalysisPanel'
 import type { FailurePoint } from './analysis/report'
 import { analysisFor, useAnalysis } from './analysis/useAnalysis'
 import { MissionMap } from './map/MissionMap'
-import { addRoute, appendWaypoint, DEFAULT_NEW_WAYPOINT_ALT_M, removeWaypoint } from './domain/editing'
+import { addRoute, appendWaypoint, DEFAULT_NEW_WAYPOINT_ALT_M, removeWaypoint, replaceRoute } from './domain/editing'
 import type { Mission } from './domain/mission'
 import { DEFAULT_CRUISE_SPEED_MPS } from './import/kml'
 import { readMissionFile } from './import/readMissionFile'
@@ -14,6 +19,8 @@ import './App.css'
 const EMPTY_MISSION: Mission = { name: 'Untitled mission', routes: [], keepOutZones: [] }
 const DEFAULT_SPEED = 10
 const NO_FAILURE_POINTS: readonly FailurePoint[] = []
+const NO_AIRCRAFT: readonly Aircraft[] = []
+const NO_CONFLICTS: readonly Conflict[] = []
 
 export default function App() {
   const [mission, setMission] = useState<Mission>(EMPTY_MISSION)
@@ -22,9 +29,13 @@ export default function App() {
   const [speed, setSpeed] = useState(DEFAULT_SPEED)
   const rehearsal = useRehearsal()
   const analysis = useAnalysis()
+  const [showTraffic, setShowTraffic] = useState(false)
+  const traffic = useTraffic(showTraffic, trafficBox(mission))
+  const deconflict = useDeconflict()
   // Results belong to the mission they were run on; any edit or import makes a new mission
   // object, which hides the old results and their map points.
   const currentAnalysis = analysisFor(analysis, mission)
+  const currentDeconflict = deconflictFor(deconflict, mission)
 
   async function loadFile(file: File) {
     try {
@@ -58,6 +69,15 @@ export default function App() {
     setSelectedAssetId(result.assetId)
   }
 
+  function handleApplyFix(resolution: Resolution) {
+    try {
+      setMission((m) => replaceRoute(m, resolution.route))
+      setError(null)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    }
+  }
+
   function handleSpeedChange(next: number) {
     setSpeed(next)
     rehearsal.setSpeed(next)
@@ -76,7 +96,8 @@ export default function App() {
   }
 
   // Import/edit problems take priority; otherwise show the simulator's errors, if any.
-  const shownError = error ?? rehearsal.error ?? currentAnalysis.error
+  const shownError =
+    error ?? rehearsal.error ?? currentAnalysis.error ?? currentDeconflict.error ?? (showTraffic ? traffic.error : null)
 
   return (
     <div className="app" onDragOver={(e) => e.preventDefault()} onDrop={handleDrop}>
@@ -85,6 +106,8 @@ export default function App() {
         selectedAssetId={selectedAssetId}
         frame={rehearsal.frame}
         failurePoints={currentAnalysis.report?.failurePoints ?? NO_FAILURE_POINTS}
+        aircraft={traffic.snapshot?.aircraft ?? NO_AIRCRAFT}
+        conflicts={currentDeconflict.report?.conflicts ?? NO_CONFLICTS}
         onAddWaypoint={handleAddWaypoint}
         onRemoveWaypoint={handleRemoveWaypoint}
       />
@@ -116,6 +139,15 @@ export default function App() {
           onSpeedChange={handleSpeedChange}
         />
         <AnalysisPanel mission={mission} analysis={analysis} current={currentAnalysis} />
+        <AirspacePanel
+          mission={mission}
+          showTraffic={showTraffic}
+          onShowTrafficChange={setShowTraffic}
+          traffic={traffic}
+          deconflict={deconflict}
+          current={currentDeconflict}
+          onApplyFix={handleApplyFix}
+        />
         {shownError && <p role="alert" className="error">{shownError}</p>}
       </aside>
     </div>

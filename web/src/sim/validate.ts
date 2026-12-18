@@ -27,6 +27,21 @@ export function num(obj: Json, key: string): number {
   return value
 }
 
+/** A number, or null when the server says the value is unknown. */
+export function optNum(obj: Json, key: string): number | null {
+  return obj[key] === null ? null : num(obj, key)
+}
+
+export function optStr(obj: Json, key: string): string | null {
+  return obj[key] === null ? null : str(obj, key)
+}
+
+export function bool(obj: Json, key: string): boolean {
+  const value = obj[key]
+  if (typeof value !== 'boolean') throw new ServerMessageError(`Expected ${key} to be true or false`)
+  return value
+}
+
 export function str(obj: Json, key: string): string {
   const value = obj[key]
   if (typeof value !== 'string') throw new ServerMessageError(`Expected ${key} to be a string`)
