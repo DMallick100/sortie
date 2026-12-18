@@ -56,7 +56,7 @@ def parse_start(raw: str) -> StartRequest:
     if not isinstance(mission_data, dict):
         raise ProtocolError("The start message needs a mission object")
     mission = mission_from_dict(mission_data)
-    _check_flyable(mission)
+    check_flyable(mission)
     return StartRequest(mission=mission, speed=parse_speed(data.get("speed", DEFAULT_SPEED)))
 
 
@@ -92,7 +92,8 @@ def _parse_object(raw: str) -> dict[str, Any]:
     return data
 
 
-def _check_flyable(mission: Mission) -> None:
+def check_flyable(mission: Mission) -> None:
+    """Raises ProtocolError unless every route can be flown and asset ids are unique."""
     if not mission.routes:
         raise ProtocolError("The mission has no routes to fly")
     ids = [r.asset_id for r in mission.routes]

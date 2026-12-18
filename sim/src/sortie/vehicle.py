@@ -6,10 +6,15 @@ import math
 from dataclasses import dataclass, replace
 from enum import StrEnum
 
-from sortie.domain import Route
-from sortie.geo import bearing_deg, destination, haversine_m, wrap_180
+from sortie.disturbance import CALM, StepEnv
+from sortie.domain import Route, Waypoint
+from sortie.geo import bearing_deg, haversine_m, wrap_180
+from sortie.navigation import DeadReckoning, advance_estimate, fly_over_ground, update_fix
 
 SECONDS_PER_HOUR = 3600
+# A waypoint the drone believes it reached but was really this far from counts as missed
+# (only possible while dead reckoning without GPS).
+MISSED_WAYPOINT_M = 100.0
 
 
 @dataclass(frozen=True)
@@ -31,8 +36,14 @@ class VehicleParams:
 
 class Status(StrEnum):
     FLYING = "flying"
+    RETURNING = "returning"  # lost link: flying back to the launch point
     COMPLETE = "complete"
     BATTERY_DEPLETED = "battery_depleted"
+    RETURNED = "returned"  # back at the launch point after a lost link; mission not done
+    LOST = "lost"  # attrition: shot down, crashed, or otherwise gone
+
+
+ACTIVE_STATUSES = frozenset({Status.FLYING, Status.RETURNING})
 
 
 @dataclass(frozen=True)
@@ -47,6 +58,15 @@ class VehicleState:
     next_wp: int
     status: Status
     distance_flown_m: float = 0.0
+    nav: DeadReckoning | None = None  # set only while GPS is out
+    missed_waypoints: int = 0
+
+    @property
+    def believed_position(self) -> tuple[float, float]:
+        """Where the drone thinks it is: the truth with GPS, its own estimate without."""
+        if self.nav is None:
+            return self.lat_deg, self.lon_deg
+        return self.nav.lat_deg, self.nav.lon_deg
 
 
 def initial_state(route: Route, params: VehicleParams) -> VehicleState:
@@ -69,39 +89,89 @@ def initial_state(route: Route, params: VehicleParams) -> VehicleState:
     )
 
 
-def step(state: VehicleState, route: Route, params: VehicleParams, dt_sec: float) -> VehicleState:
-    """Advance one drone by dt_sec. Returns a NEW state; finished drones are returned unchanged."""
-    if state.status is not Status.FLYING:
+def step(
+    state: VehicleState,
+    route: Route,
+    params: VehicleParams,
+    dt_sec: float,
+    env: StepEnv = CALM,
+) -> VehicleState:
+    """Advance one drone by dt_sec through `env`. Returns a NEW state.
+
+    Finished drones are returned unchanged. With the default calm environment (no wind, GPS
+    and comms up) this is exactly the day-3 kinematics.
+    """
+    if state.status not in ACTIVE_STATUSES:
         return state
+    if not env.alive:
+        return replace(state, speed_mps=0.0, status=Status.LOST)
+    current = _apply_events(state, env)
+    target = _target(current, route)
+    heading = _turn_toward(current, target.lat_deg, target.lon_deg, params, dt_sec)
+    moved = _move(current, heading, target, params, dt_sec, env)
+    if moved.battery_frac <= 0:
+        return replace(moved, speed_mps=0.0, status=Status.BATTERY_DEPLETED)
+    if _reached(moved, target.lat_deg, target.lon_deg, params):
+        return _arrive(moved, route, target)
+    return moved
 
-    target = route.waypoints[state.next_wp]
-    heading = _turn_toward(state, target.lat_deg, target.lon_deg, params, dt_sec)
-    distance = state.speed_mps * dt_sec
-    lat, lon = destination(state.lat_deg, state.lon_deg, heading, distance)
-    alt = _climb_toward(state.alt_m, target.alt_m, params.climb_rate_mps * dt_sec)
+
+def _apply_events(state: VehicleState, env: StepEnv) -> VehicleState:
+    """A lost link turns the drone for home; a GPS outage starts (or ends) dead reckoning."""
+    lost_link = not env.comms_ok and state.status is Status.FLYING
+    return replace(
+        state,
+        status=Status.RETURNING if lost_link else state.status,
+        nav=update_fix(state.nav, env, state.lat_deg, state.lon_deg),
+    )
+
+
+def _target(state: VehicleState, route: Route) -> Waypoint:
+    """Next waypoint, or the launch point once the drone is returning home."""
+    if state.status is Status.RETURNING:
+        return route.waypoints[0]
+    return route.waypoints[state.next_wp]
+
+
+def _move(
+    state: VehicleState,
+    heading: float,
+    target: Waypoint,
+    params: VehicleParams,
+    dt_sec: float,
+    env: StepEnv,
+) -> VehicleState:
+    """Fly one step: the real track includes wind and any heading error; the estimate doesn't."""
+    air_distance = state.speed_mps * dt_sec
+    heading_error = state.nav.heading_error_deg if state.nav else 0.0
+    lat, lon, ground_distance = fly_over_ground(
+        state.lat_deg,
+        state.lon_deg,
+        (heading + heading_error) % 360,
+        air_distance,
+        env.wind,
+        dt_sec,
+    )
+    nav = advance_estimate(state.nav, heading, air_distance) if state.nav else None
     battery = state.battery_frac - params.power_w * dt_sec / SECONDS_PER_HOUR / params.battery_wh
-
-    moved = replace(
+    return replace(
         state,
         lat_deg=lat,
         lon_deg=lon,
-        alt_m=alt,
+        alt_m=_climb_toward(state.alt_m, target.alt_m, params.climb_rate_mps * dt_sec),
         heading_deg=heading,
         battery_frac=max(0.0, battery),
-        distance_flown_m=state.distance_flown_m + distance,
+        distance_flown_m=state.distance_flown_m + ground_distance,
+        nav=nav,
     )
-    if battery <= 0:
-        return replace(moved, speed_mps=0.0, status=Status.BATTERY_DEPLETED)
-    if _reached(moved, target.lat_deg, target.lon_deg, params):
-        return _advance_waypoint(moved, route)
-    return moved
 
 
 def _turn_toward(
     state: VehicleState, lat: float, lon: float, params: VehicleParams, dt_sec: float
 ) -> float:
     """Turn toward the target, but no faster than the max turn rate allows."""
-    desired = bearing_deg(state.lat_deg, state.lon_deg, lat, lon)
+    here_lat, here_lon = state.believed_position
+    desired = bearing_deg(here_lat, here_lon, lat, lon)
     error = wrap_180(desired - state.heading_deg)  # shortest way round: + right, - left
     max_turn = params.max_turn_rate_dps * dt_sec
     turn = max(-max_turn, min(max_turn, error))
@@ -119,13 +189,23 @@ def _reached(state: VehicleState, lat: float, lon: float, params: VehicleParams)
     Without the second rule a drone that can't turn tightly enough would orbit a
     waypoint forever, the classic "waypoint capture" bug.
     """
-    distance = haversine_m(state.lat_deg, state.lon_deg, lat, lon)
+    here_lat, here_lon = state.believed_position
+    distance = haversine_m(here_lat, here_lon, lat, lon)
     if distance <= params.arrival_radius_m:
         return True
-    off_nose = abs(
-        wrap_180(bearing_deg(state.lat_deg, state.lon_deg, lat, lon) - state.heading_deg)
-    )
+    off_nose = abs(wrap_180(bearing_deg(here_lat, here_lon, lat, lon) - state.heading_deg))
     return off_nose > 90 and distance <= 2 * params.turn_radius_m
+
+
+def _arrive(state: VehicleState, route: Route, target: Waypoint) -> VehicleState:
+    """The drone believes it reached `target`; count it as missed if it was really far off."""
+    if state.status is Status.RETURNING:
+        return replace(state, speed_mps=0.0, status=Status.RETURNED)
+    true_miss_m = haversine_m(state.lat_deg, state.lon_deg, target.lat_deg, target.lon_deg)
+    missed = 1 if true_miss_m > MISSED_WAYPOINT_M else 0
+    return _advance_waypoint(
+        replace(state, missed_waypoints=state.missed_waypoints + missed), route
+    )
 
 
 def _advance_waypoint(state: VehicleState, route: Route) -> VehicleState:
