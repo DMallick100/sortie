@@ -1,0 +1,16 @@
+{
+  "name": "KLAF survey",
+  "routes": [
+    { "assetId": "uas-1", "waypoints": [
+      { "latDeg": 40.4123, "lonDeg": -86.9369, "altM": 120, "tSec": 0 },
+      { "latDeg": 40.4300, "lonDeg": -86.9100, "altM": 150, "tSec": 200.7 },
+      { "latDeg": 40.4450, "lonDeg": -86.9300, "altM": 150, "tSec": 359.1 } ] },
+    { "assetId": "route-2", "waypoints": [
+      { "latDeg": 40.4100, "lonDeg": -86.9400, "altM": 0, "tSec": 0 },
+      { "latDeg": 40.4100, "lonDeg": -86.9200, "altM": 0, "tSec": 112.9 } ] }
+  ],
+  "keepOutZones": [
+    { "id": "stadium-tfr", "polygon": [[40.433, -86.92], [40.433, -86.915], [40.437, -86.915], [40.437, -86.92]],
+      "floorM": 0, "ceilingM": 900 }
+  ]
+}

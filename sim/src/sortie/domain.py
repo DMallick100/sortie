@@ -23,6 +23,21 @@ class Route:
     waypoints: tuple[Waypoint, ...]
 
 
+@dataclass(frozen=True)
+class KeepOutZone:
+    zone_id: str
+    polygon: tuple[tuple[float, float], ...]  # (lat, lon) pairs
+    floor_m: float
+    ceiling_m: float
+
+
+@dataclass(frozen=True)
+class Mission:
+    name: str
+    routes: tuple[Route, ...]
+    keep_out_zones: tuple[KeepOutZone, ...] = ()
+
+
 class TrackKind(StrEnum):
     FRIENDLY_UAS = "friendly_uas"
     AIRCRAFT = "aircraft"
