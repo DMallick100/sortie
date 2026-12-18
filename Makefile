@@ -1,4 +1,4 @@
-.PHONY: setup test lint web sim-test web-test up
+.PHONY: setup test lint web sim-server sim-test web-test up
 
 setup:
 	cd web && npm ci
@@ -18,6 +18,9 @@ lint:
 
 web:
 	cd web && npm run dev
+
+sim-server:
+	cd sim && uv run uvicorn sortie.server:app --port 8000 --reload
 
 up:
 	docker compose up
