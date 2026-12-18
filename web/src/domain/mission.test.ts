@@ -39,4 +39,14 @@ describe('validateRoute', () => {
       'b[1]: time must increase along the route',
     ])
   })
+
+  it('accepts an optional launch delay up to an hour and rejects anything else', () => {
+    const waypoints = [wp(0, 0, 0), wp(0, 1, 60)]
+    expect(validateRoute({ assetId: 'c', waypoints, launchDelaySec: 90 })).toEqual([])
+    for (const bad of [-1, 3601, Number.NaN]) {
+      expect(validateRoute({ assetId: 'c', waypoints, launchDelaySec: bad })).toEqual([
+        'c: launch delay must be 0 to 3600 s',
+      ])
+    }
+  })
 })

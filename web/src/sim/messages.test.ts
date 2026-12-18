@@ -20,6 +20,12 @@ describe('parseServerMessage', () => {
     expect(message).toEqual({ type: 'frame', tSec: 12.5, vehicles: [vehicle] })
   })
 
+  it('parses a drone still waiting for its launch delay', () => {
+    const waiting = { ...vehicle, status: 'waiting' }
+    const message = parseServerMessage(json({ type: 'frame', tSec: 0, vehicles: [waiting] }))
+    expect(message).toEqual({ type: 'frame', tSec: 0, vehicles: [waiting] })
+  })
+
   it('parses done with its summary', () => {
     const entry = { assetId: 'uas-1', status: 'complete', distanceFlownM: 4200, batteryFrac: 0.6 }
     const message = parseServerMessage(json({ type: 'done', tSec: 300, summary: [entry] }))

@@ -18,6 +18,10 @@ describe('parseKml: routes', () => {
     expect(mission.routes.map((r) => r.assetId)).toEqual(['uas-1', 'route-2'])
   })
 
+  it('gives imported routes no launch delay (KML has none; the sim treats missing as 0)', () => {
+    expect(parseKml(SAMPLE).routes.every((r) => r.launchDelaySec === undefined)).toBe(true)
+  })
+
   it('reads coordinates as lon,lat,alt (KML puts longitude FIRST)', () => {
     const [first] = parseKml(SAMPLE).routes[0].waypoints
     expect(first.latDeg).toBeCloseTo(40.4123, 6)
