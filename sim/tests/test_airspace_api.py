@@ -6,7 +6,8 @@ import pytest
 from fastapi.testclient import TestClient
 from scenarios import LAUNCH_SEC, aircraft, head_on
 
-from sortie.airspace_request import mission_bbox, parse_deconflict_request
+from sortie.airspace_request import mission_bbox, parse_bbox, parse_deconflict_request
+from sortie.credits import CreditUsage
 from sortie.mission_io import mission_from_dict
 from sortie.protocol import ProtocolError
 from sortie.server import create_app
@@ -25,6 +26,9 @@ class FakeTraffic:
     def fetch(self, bbox: BoundingBox) -> TrafficSnapshot:
         self.boxes.append(bbox)
         return self.snapshot
+
+    def credit_usage(self) -> CreditUsage:
+        return CreditUsage(used_today_estimate=7, remaining=393)
 
 
 class BrokenTraffic:
@@ -61,6 +65,7 @@ def test_traffic_endpoint_returns_camel_case_aircraft_and_source():
         }
     ]
     assert fake.boxes == [BoundingBox(40.0, -87.5, 41.0, -86.5)]
+    assert body["credits"] == {"usedTodayEstimate": 7, "remaining": 393, "dailyLimit": 400}
 
 
 @pytest.mark.parametrize(
@@ -71,7 +76,9 @@ def test_traffic_endpoint_returns_camel_case_aircraft_and_source():
         ({"lamin": "nan"}, "lamin must be a finite number"),
         ({"lamin": "42"}, "lamin < lamax"),
         ({"lomin": "-200"}, "Longitudes"),
-        ({"lamin": "30", "lamax": "40", "lomin": "-90", "lomax": "-87"}, "at most 25 square"),
+        ({"lamin": "20", "lamax": "40", "lomin": "-90", "lomax": "-69.9"}, "at most 400 square"),
+        ({"lomin": "170", "lomax": "-170"}, "lomin < lomax"),  # crosses the 180th meridian
+        ({"lamin": "-91"}, "Latitudes"),
     ],
 )
 def test_traffic_endpoint_rejects_bad_boxes(overrides, message):
@@ -80,6 +87,24 @@ def test_traffic_endpoint_rejects_bad_boxes(overrides, message):
     response = client.get("/api/traffic", params=params)
     assert response.status_code == 422 and message in response.json()["detail"]
     assert fake.boxes == []
+
+
+@pytest.mark.parametrize(
+    "box",
+    [
+        {"lamin": "20", "lomin": "-90", "lamax": "40", "lomax": "-70"},  # exactly 400 sq deg
+        {"lamin": "37", "lomin": "-122.5", "lamax": "38", "lomax": "-121.5"},  # San Jose
+        {"lamin": "-90", "lomin": "179", "lamax": "-89", "lomax": "180"},  # edges of the globe
+    ],
+)
+def test_traffic_boxes_up_to_400_square_degrees_anywhere_are_accepted(box):
+    assert parse_bbox(box).area_sq_deg <= 400
+
+
+def test_traffic_box_limit_counts_the_widened_grid_box():
+    # 399.96 sq deg as asked, but 400.4 once widened to the 0.1 degree cache grid.
+    with pytest.raises(ProtocolError, match="at most 400"):
+        parse_bbox({"lamin": "20.01", "lomin": "-90", "lamax": "40.01", "lomax": "-70.01"})
 
 
 def test_traffic_endpoint_hides_provider_faults_behind_a_500():

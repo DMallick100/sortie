@@ -89,10 +89,11 @@ def create_app(
             return error_response(HTTP_UNPROCESSABLE, str(error))
         try:
             snapshot = await asyncio.to_thread(provider.fetch, bbox)
+            usage = provider.credit_usage()
         except Exception:
             logger.exception("Traffic fetch failed")
             return error_response(HTTP_SERVER_ERROR, UNEXPECTED_ERROR)
-        return JSONResponse(traffic_to_dict(snapshot, bbox))
+        return JSONResponse(traffic_to_dict(snapshot, bbox, usage))
 
     @app.post("/api/deconflict")
     async def deconflict(request: Request) -> JSONResponse:

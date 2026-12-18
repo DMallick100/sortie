@@ -14,11 +14,16 @@ from typing import Any
 
 from sortie.domain import Mission
 from sortie.mission_io import mission_from_dict
+from sortie.opensky import snap_to_grid
 from sortie.protocol import ProtocolError, check_flyable
 from sortie.traffic import BoundingBox
 
-# Anonymous OpenSky requests up to 25 square degrees cost 1 credit; we never ask for more.
-MAX_BBOX_AREA_SQ_DEG = 25.0
+# GET /api/traffic (the map's viewport): up to 400 square degrees, about a few US states. That
+# costs 3 anonymous OpenSky credits a request (sortie/credits.py); anything bigger costs 4 and
+# the map asks the user to zoom in instead.
+MAX_TRAFFIC_BOX_AREA_SQ_DEG = 400.0
+# POST /api/deconflict: the mission's own box. Up to 25 square degrees costs 1 credit.
+MAX_MISSION_BOX_AREA_SQ_DEG = 25.0
 # How far past the mission's edges to look for traffic. Slow, low aircraft (the ones that can
 # conflict with drones) cover ~1 degree (~100 km) in about 25 minutes.
 TRAFFIC_MARGIN_DEG = 1.0
@@ -39,7 +44,12 @@ class DeconflictRequest:
 
 
 def parse_bbox(query: Mapping[str, str]) -> BoundingBox:
-    """lamin, lomin, lamax, lomax as query strings -> a validated, size-limited box."""
+    """lamin, lomin, lamax, lomax as query strings -> a validated, size-limited box.
+
+    The box can't cross the 180th meridian (lomin must be below lomax): OpenSky can't answer
+    that in one request, so the client splits or clamps it first (the web app keeps the larger
+    side). The size limit applies after widening to the cache grid, which is what we'd send.
+    """
     values = {}
     for key in BBOX_KEYS:
         raw = query.get(key)
@@ -55,8 +65,10 @@ def parse_bbox(query: Mapping[str, str]) -> BoundingBox:
         box = BoundingBox(**values)
     except ValueError as error:
         raise ProtocolError(str(error)) from error
-    if box.area_sq_deg > MAX_BBOX_AREA_SQ_DEG:
-        raise ProtocolError(f"The box can be at most {MAX_BBOX_AREA_SQ_DEG:g} square degrees")
+    if snap_to_grid(box).area_sq_deg > MAX_TRAFFIC_BOX_AREA_SQ_DEG:
+        raise ProtocolError(
+            f"The box can be at most {MAX_TRAFFIC_BOX_AREA_SQ_DEG:g} square degrees; zoom in"
+        )
     return box
 
 
@@ -71,7 +83,7 @@ def parse_deconflict_request(data: Any, now_sec: float) -> DeconflictRequest:
     include = data.get("includeTraffic", True)
     if not isinstance(include, bool):
         raise ProtocolError("includeTraffic must be true or false")
-    if include and mission_bbox(mission).area_sq_deg > MAX_BBOX_AREA_SQ_DEG:
+    if include and mission_bbox(mission).area_sq_deg > MAX_MISSION_BOX_AREA_SQ_DEG:
         raise ProtocolError("The mission is too spread out to fetch traffic for it in one request")
     return DeconflictRequest(
         mission=mission,

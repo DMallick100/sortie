@@ -26,6 +26,8 @@ MIN_ROW_LENGTH = GEO_ALTITUDE + 1
 MAX_LAT_DEG = 90.0
 MAX_LON_DEG = 180.0
 RECORDED_FILE = "recorded_traffic_klaf.json"
+OUTSIDE_RECORDED = "Live traffic unavailable right now; recorded data only covers Lafayette, IN."
+PARTLY_RECORDED = "Recorded data only covers Lafayette, IN."
 
 
 @dataclass(frozen=True)
@@ -65,6 +67,22 @@ class BoundingBox:
 
     def contains(self, lat: float, lon: float) -> bool:
         return self.lamin <= lat <= self.lamax and self.lomin <= lon <= self.lomax
+
+    def contains_box(self, other: BoundingBox) -> bool:
+        return (
+            self.lamin <= other.lamin
+            and self.lomin <= other.lomin
+            and other.lamax <= self.lamax
+            and other.lomax <= self.lomax
+        )
+
+    def intersects(self, other: BoundingBox) -> bool:
+        return (
+            self.lamin < other.lamax
+            and other.lamin < self.lamax
+            and self.lomin < other.lomax
+            and other.lomin < self.lomax
+        )
 
     def as_params(self) -> dict[str, float]:
         return {"lamin": self.lamin, "lomin": self.lomin, "lamax": self.lamax, "lomax": self.lomax}
@@ -143,21 +161,33 @@ def predict(aircraft: Aircraft, at_sec: float) -> tuple[float, float, float | No
 
 
 def load_recorded(now_sec: float, bbox: BoundingBox, notice: str) -> TrafficSnapshot:
-    """The saved snapshot, shifted to `now_sec` and cut to `bbox`. Always labeled recorded."""
+    """The saved snapshot, shifted to `now_sec` and cut to `bbox`. Always labeled recorded.
+
+    It only covers Lafayette, IN (the document's own `bbox`). A box that misses that area gets
+    no aircraft and a notice saying so, never Indiana's planes drawn somewhere else.
+    """
     document = json.loads(resources.files("sortie").joinpath("data", RECORDED_FILE).read_text())
+    coverage = BoundingBox(**document["bbox"])
     recorded_at, aircraft = parse_states(document["response"])
     shift = now_sec - recorded_at
+    covered = coverage.intersects(bbox)
     return TrafficSnapshot(
         source="recorded",
         time_sec=now_sec,
         aircraft=tuple(
             replace(a, position_time_sec=a.position_time_sec + shift)
             for a in aircraft
-            if bbox.contains(a.lat_deg, a.lon_deg)
+            if covered and bbox.contains(a.lat_deg, a.lon_deg)
         ),
         recorded_at_sec=recorded_at,
-        notice=notice,
+        notice=_recorded_notice(notice, coverage, bbox),
     )
+
+
+def _recorded_notice(reason: str, coverage: BoundingBox, bbox: BoundingBox) -> str:
+    if not coverage.intersects(bbox):
+        return OUTSIDE_RECORDED
+    return reason if coverage.contains_box(bbox) else f"{reason} {PARTLY_RECORDED}"
 
 
 def _is_number(value: Any) -> bool:

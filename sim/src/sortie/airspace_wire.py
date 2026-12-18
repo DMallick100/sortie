@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from sortie.airspace import AirspaceReport
+from sortie.credits import CreditUsage
 from sortie.deconflict import ClosestApproach, Conflict, Separation
 from sortie.domain import Route
 from sortie.resolve import Resolution
@@ -33,12 +34,17 @@ def aircraft_to_dict(aircraft: Aircraft) -> Json:
     }
 
 
-def traffic_to_dict(snapshot: TrafficSnapshot, bbox: BoundingBox) -> Json:
-    """GET /api/traffic response."""
+def traffic_to_dict(snapshot: TrafficSnapshot, bbox: BoundingBox, usage: CreditUsage) -> Json:
+    """GET /api/traffic response. `bbox` echoes the request so the client can drop stale ones."""
     return {
         **_source(snapshot),
         "bbox": bbox.as_params(),
         "aircraft": [aircraft_to_dict(a) for a in snapshot.aircraft],
+        "credits": {
+            "usedTodayEstimate": usage.used_today_estimate,
+            "remaining": usage.remaining,
+            "dailyLimit": usage.daily_limit,
+        },
     }
 
 

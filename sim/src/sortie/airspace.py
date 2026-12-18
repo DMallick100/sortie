@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from sortie.airspace_request import DeconflictRequest, mission_bbox
+from sortie.credits import CreditUsage
 from sortie.deconflict import Conflict, DeconflictConfig, find_conflicts
 from sortie.resolve import Resolution, suggest_resolutions
 from sortie.traffic import BoundingBox, TrafficSnapshot
@@ -13,6 +14,8 @@ from sortie.traffic import BoundingBox, TrafficSnapshot
 
 class TrafficProvider(Protocol):
     def fetch(self, bbox: BoundingBox) -> TrafficSnapshot: ...
+
+    def credit_usage(self) -> CreditUsage: ...
 
 
 @dataclass(frozen=True)

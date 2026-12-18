@@ -4,7 +4,15 @@ import pytest
 from scenarios import aircraft
 
 from sortie.geo import haversine_m
-from sortie.traffic import BoundingBox, load_recorded, parse_state, parse_states, predict
+from sortie.traffic import (
+    OUTSIDE_RECORDED,
+    PARTLY_RECORDED,
+    BoundingBox,
+    load_recorded,
+    parse_state,
+    parse_states,
+    predict,
+)
 
 NOW = 1_800_000_000.0
 
@@ -119,11 +127,28 @@ def test_bounding_box_validation_and_area():
 def test_recorded_snapshot_is_labeled_retimed_and_cut_to_the_box():
     everywhere = BoundingBox(-90, -180, 90, 180)
     snap = load_recorded(NOW, everywhere, "why")
-    assert snap.source == "recorded" and snap.notice == "why"
+    assert snap.source == "recorded" and snap.notice == f"why {PARTLY_RECORDED}"
     assert snap.time_sec == NOW and snap.recorded_at_sec < NOW
     assert len(snap.aircraft) == 34
     # Re-timed: every report keeps its real age relative to the snapshot (a few are minutes old).
     ages = [NOW - a.position_time_sec for a in snap.aircraft]
     assert min(ages) == 0 and max(ages) < 300
     near_klaf = load_recorded(NOW, BoundingBox(40.3, -87.1, 40.5, -86.8), "why")
-    assert 0 < len(near_klaf.aircraft) < 34
+    assert 0 < len(near_klaf.aircraft) < 34 and near_klaf.notice == "why"
+
+
+def test_recorded_snapshot_outside_lafayette_is_empty_with_a_clear_notice():
+    san_jose = BoundingBox(37.0, -122.5, 38.0, -121.5)
+    snap = load_recorded(NOW, san_jose, "why")
+    assert snap.source == "recorded" and snap.aircraft == ()
+    assert snap.notice == OUTSIDE_RECORDED
+    assert "only covers Lafayette, IN" in OUTSIDE_RECORDED
+
+
+def test_box_containment_and_overlap():
+    outer = BoundingBox(30, -100, 50, -80)
+    assert outer.contains_box(BoundingBox(40, -90, 41, -89)) and outer.contains_box(outer)
+    assert not outer.contains_box(BoundingBox(40, -90, 51, -89))
+    assert outer.intersects(BoundingBox(49, -81, 60, -70))
+    assert not outer.intersects(BoundingBox(50, -80, 60, -70))  # touching edges only
+    assert not outer.intersects(BoundingBox(10, 0, 20, 10))
