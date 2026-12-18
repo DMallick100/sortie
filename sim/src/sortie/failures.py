@@ -10,7 +10,8 @@ Every model is deliberately simple (see docs/day-05.md for the assumptions):
 - Attrition: each drone, with probability attrition_prob, is lost at a uniform random time.
 
 The event window is EVENT_WINDOW_FRACTION of the drone's planned flight time (route length /
-cruise speed), so a failure drawn for a flight lands while that drone is still airborne.
+cruise speed), starting at its launch (mission start + the route's launch delay), so a failure
+drawn for a flight lands while that drone is still airborne.
 """
 
 from __future__ import annotations
@@ -104,14 +105,24 @@ def _sample_drone(
     route: Route, config: FailureConfig, params: VehicleParams, rng: random.Random
 ) -> DroneFailures:
     window_sec = planned_duration_sec(route, params) * EVENT_WINDOW_FRACTION
+    launch = route.launch_delay_sec  # same draws as without a delay, just shifted in time
     gps_outage = None
     if _happens(config.gps_loss_prob, rng):
-        start = rng.uniform(0, window_sec)
+        start = launch + rng.uniform(0, window_sec)
         duration = rng.uniform(config.gps_outage_min_sec, config.gps_outage_max_sec)
         gps_outage = Window(start, start + duration)
-    comms_loss = rng.uniform(0, window_sec) if _happens(config.comms_loss_prob, rng) else None
-    loss = rng.uniform(0, window_sec) if _happens(config.attrition_prob, rng) else None
+    comms_loss = _event_time(config.comms_loss_prob, launch, window_sec, rng)
+    loss = _event_time(config.attrition_prob, launch, window_sec, rng)
     return DroneFailures(gps_outage=gps_outage, comms_loss_sec=comms_loss, loss_sec=loss)
+
+
+def _event_time(
+    probability: float, launch_sec: float, window_sec: float, rng: random.Random
+) -> float | None:
+    """When a one-off failure strikes, or None. Draws in the same order as before delays."""
+    if not _happens(probability, rng):
+        return None
+    return launch_sec + rng.uniform(0, window_sec)
 
 
 def _happens(probability: float, rng: random.Random) -> bool:

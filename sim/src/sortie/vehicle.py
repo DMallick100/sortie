@@ -35,6 +35,7 @@ class VehicleParams:
 
 
 class Status(StrEnum):
+    WAITING = "waiting"  # on the ground at the launch point until its launch delay passes
     FLYING = "flying"
     RETURNING = "returning"  # lost link: flying back to the launch point
     COMPLETE = "complete"
@@ -43,7 +44,10 @@ class Status(StrEnum):
     LOST = "lost"  # attrition: shot down, crashed, or otherwise gone
 
 
-ACTIVE_STATUSES = frozenset({Status.FLYING, Status.RETURNING})
+# In the air and moving. Only these are stepped, and only these can conflict with traffic.
+AIRBORNE_STATUSES = frozenset({Status.FLYING, Status.RETURNING})
+# Not finished yet: the simulation keeps running while any drone is in one of these.
+ACTIVE_STATUSES = AIRBORNE_STATUSES | {Status.WAITING}
 
 
 @dataclass(frozen=True)
@@ -70,7 +74,7 @@ class VehicleState:
 
 
 def initial_state(route: Route, params: VehicleParams) -> VehicleState:
-    """Start at waypoint 0, pointed at waypoint 1."""
+    """Start at waypoint 0, pointed at waypoint 1; WAITING if the route has a launch delay."""
     if len(route.waypoints) < 2:
         raise ValueError(f"{route.asset_id}: needs at least 2 waypoints to fly")
     start, first_target = route.waypoints[0], route.waypoints[1]
@@ -85,8 +89,15 @@ def initial_state(route: Route, params: VehicleParams) -> VehicleState:
         speed_mps=params.cruise_speed_mps,
         battery_frac=1.0,
         next_wp=1,
-        status=Status.FLYING,
+        status=Status.WAITING if route.launch_delay_sec > 0 else Status.FLYING,
     )
+
+
+def launch_if_due(state: VehicleState, route: Route, t_sec: float) -> VehicleState:
+    """A waiting drone takes off once mission time reaches its route's launch delay."""
+    if state.status is Status.WAITING and t_sec >= route.launch_delay_sec:
+        return replace(state, status=Status.FLYING)
+    return state
 
 
 def step(
@@ -98,10 +109,10 @@ def step(
 ) -> VehicleState:
     """Advance one drone by dt_sec through `env`. Returns a NEW state.
 
-    Finished drones are returned unchanged. With the default calm environment (no wind, GPS
-    and comms up) this is exactly the day-3 kinematics.
+    Finished and still-waiting drones are returned unchanged. With the default calm
+    environment (no wind, GPS and comms up) this is exactly the day-3 kinematics.
     """
-    if state.status not in ACTIVE_STATUSES:
+    if state.status not in AIRBORNE_STATUSES:
         return state
     if not env.alive:
         return replace(state, speed_mps=0.0, status=Status.LOST)

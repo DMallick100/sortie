@@ -9,7 +9,15 @@ from dataclasses import dataclass
 
 from sortie.disturbance import CALM, Disturbance, StepEnv
 from sortie.domain import Mission
-from sortie.vehicle import ACTIVE_STATUSES, Status, VehicleParams, VehicleState, initial_state, step
+from sortie.vehicle import (
+    ACTIVE_STATUSES,
+    Status,
+    VehicleParams,
+    VehicleState,
+    initial_state,
+    launch_if_due,
+    step,
+)
 
 DEFAULT_DT_SEC = 0.5
 DEFAULT_MAX_DURATION_SEC = 2 * 3600
@@ -46,6 +54,7 @@ def simulate(
 ) -> SimResult:
     """Fixed-time-step simulation. Stops when every drone is done or max_duration_sec passes.
 
+    A route with a launch delay waits on the ground (status `waiting`) until then.
     `disturbance` (wind, GPS outages, lost links, losses) is optional; without it every drone
     flies in calm air with working GPS and comms, exactly as before failure injection existed.
     """
@@ -62,7 +71,13 @@ def simulate(
         t_start = step_count * dt_sec
         step_count += 1
         states = tuple(
-            step(s, routes[s.asset_id], params, dt_sec, env_for(s.asset_id, t_start))
+            step(
+                launch_if_due(s, routes[s.asset_id], t_start),
+                routes[s.asset_id],
+                params,
+                dt_sec,
+                env_for(s.asset_id, t_start),
+            )
             for s in states
         )
         frames.append(Frame(step_count * dt_sec, states))

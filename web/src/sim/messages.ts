@@ -8,6 +8,7 @@ import { asObject, list, num, oneOf, ServerMessageError, str, type Json } from '
 export { ServerMessageError } from './validate'
 
 export const VEHICLE_STATUSES = [
+  'waiting',
   'flying',
   'returning',
   'complete',

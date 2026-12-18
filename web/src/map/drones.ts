@@ -26,6 +26,7 @@ const LABEL_OUTLINE_PX = 3
 const ALWAYS_ON_TOP = Number.POSITIVE_INFINITY
 
 export const STATUS_COLORS: Readonly<Record<VehicleStatus, Color>> = {
+  waiting: Color.WHITE,
   flying: Color.LIME,
   returning: Color.GOLD,
   complete: Color.DODGERBLUE,

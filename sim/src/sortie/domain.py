@@ -19,8 +19,12 @@ class Waypoint:
 
 @dataclass(frozen=True)
 class Route:
+    """One drone's flight plan. Waypoint times count from this route's own launch, which is
+    `launch_delay_sec` after mission start (0 = launch with the mission)."""
+
     asset_id: str
     waypoints: tuple[Waypoint, ...]
+    launch_delay_sec: float = 0.0
 
 
 @dataclass(frozen=True)

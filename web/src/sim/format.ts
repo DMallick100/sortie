@@ -21,6 +21,7 @@ export function formatBattery(batteryFrac: number): string {
 }
 
 export const STATUS_LABELS: Readonly<Record<VehicleStatus, string>> = {
+  waiting: 'waiting to launch',
   flying: 'flying',
   returning: 'returning home',
   complete: 'complete',

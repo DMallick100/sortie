@@ -10,8 +10,14 @@ export interface Waypoint {
 
 export interface Route {
   readonly assetId: string
+  /** Waypoint tSec counts from this route's own launch. */
   readonly waypoints: readonly Waypoint[]
+  /** Seconds after mission start that this drone takes off; missing means 0 (KML has none). */
+  readonly launchDelaySec?: number
 }
+
+/** Same limit as MAX_LAUNCH_DELAY_SEC in sim/src/sortie/mission_io.py. */
+export const MAX_LAUNCH_DELAY_SEC = 3600
 
 export interface KeepOutZone {
   readonly id: string
@@ -52,6 +58,10 @@ export function routeLengthM(route: Route): number {
 export function validateRoute(route: Route): string[] {
   const problems: string[] = []
   if (route.waypoints.length < 2) problems.push(`${route.assetId}: needs at least 2 waypoints`)
+  const delay = route.launchDelaySec ?? 0
+  if (!Number.isFinite(delay) || delay < 0 || delay > MAX_LAUNCH_DELAY_SEC) {
+    problems.push(`${route.assetId}: launch delay must be 0 to ${MAX_LAUNCH_DELAY_SEC} s`)
+  }
   route.waypoints.forEach((wp, i) => {
     if (Math.abs(wp.latDeg) > 90) problems.push(`${route.assetId}[${i}]: latitude out of range`)
     if (Math.abs(wp.lonDeg) > 180) problems.push(`${route.assetId}[${i}]: longitude out of range`)

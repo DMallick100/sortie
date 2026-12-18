@@ -148,10 +148,15 @@ def _drone_failure(
         return _point(FailureCause.BATTERY, final, frames[-1].t_sec)
     if final.status in (Status.RETURNED, Status.RETURNING):
         # Where the link was lost: the first frame it stopped flying its route.
-        return _first(frames, index, FailureCause.RETURNED, lambda v: v.status is not Status.FLYING)
+        return _first(frames, index, FailureCause.RETURNED, _heading_home)
     if final.missed_waypoints > 0:
         return _first(frames, index, FailureCause.INCOMPLETE, lambda v: v.missed_waypoints > 0)
     return _point(FailureCause.INCOMPLETE, final, frames[-1].t_sec)  # timed out mid-route
+
+
+def _heading_home(vehicle: VehicleState) -> bool:
+    # Not "not FLYING": a delayed drone is WAITING before launch, which isn't a lost link.
+    return vehicle.status in (Status.RETURNING, Status.RETURNED)
 
 
 def _point(cause: FailureCause, vehicle: VehicleState, t_sec: float) -> FailurePoint:
