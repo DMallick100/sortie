@@ -9,13 +9,14 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Awaitable, Callable
 
-from sortie.engine import SimResult
+from sortie.engine import Frame, SimResult
 from sortie.playback import Control, End, apply_command, next_frame_index, wall_delay_sec
 from sortie.protocol import Command
 from sortie.wire import Message, frame_message
 
 Send = Callable[[Message], Awaitable[None]]
 Sleep = Callable[[float], Awaitable[None]]
+OnFrame = Callable[[Frame], Awaitable[None]]
 
 
 async def stream_frames(
@@ -24,10 +25,13 @@ async def stream_frames(
     commands: asyncio.Queue[Command],
     send: Send,
     sleep: Sleep = asyncio.sleep,
+    on_frame: OnFrame | None = None,
 ) -> Control:
     """Stream every frame (minus skipped ones) and return the final Control, whose `end` says why.
 
     Applies queued commands between frames: pause blocks until resume, stop/disconnect end early.
+    `on_frame` sees each frame right after it is sent (e.g. to publish it as CoT); it must not
+    raise.
     """
     frames = result.frames
     times = [f.t_sec for f in frames]
@@ -42,6 +46,8 @@ async def stream_frames(
             control = apply_command(control, await commands.get())
             continue
         await send(frame_message(frames[index]))
+        if on_frame is not None:
+            await on_frame(frames[index])
         if index == last:
             return Control(speed=control.speed, end=End.COMPLETED)
         next_index = next_frame_index(times, index, control.speed)
