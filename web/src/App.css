@@ -14,3 +14,16 @@
 .route.selected { background: #0e7490; color: #fff; }
 .hint { margin: 0; font-size: 12px; color: #aaa; }
 .error { margin: 0; color: #fca5a5; }
+.button:disabled { background: #4a5568; color: #a0aec0; cursor: not-allowed; }
+.button.secondary { background: #4a5568; }
+.row { display: flex; gap: 6px; align-items: center; }
+.grow { flex: 1; }
+.rehearsal { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #333; padding-top: 8px; }
+.rehearsal select { background: #333; color: #eee; border: 0; border-radius: 4px; padding: 2px 4px; font: inherit; }
+.clock { margin: 0; font: 600 18px/1.2 ui-monospace, monospace; }
+.drones { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+/* Match the marker colors in src/map/drones.ts (Cesium LIME, DODGERBLUE, ORANGERED). */
+.status-flying { background: #00ff00; }
+.status-complete { background: #1e90ff; }
+.status-battery_depleted { background: #ff4500; }

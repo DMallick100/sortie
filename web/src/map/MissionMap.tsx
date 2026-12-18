@@ -10,10 +10,13 @@ import {
   ScreenSpaceEventHandler,
   ScreenSpaceEventType,
   Viewer,
+  type CustomDataSource,
   type Entity,
 } from 'cesium'
 import 'cesium/Build/Cesium/Widgets/widgets.css'
 import type { Mission } from '../domain/mission'
+import type { FrameMessage } from '../sim/messages'
+import { createDroneLayer, showFrame } from './drones'
 
 const ROUTE_WIDTH_PX = 3
 const WAYPOINT_SIZE_PX = 10
@@ -27,14 +30,20 @@ const PICK_TOLERANCE_PX = 12
 interface MissionMapProps {
   readonly mission: Mission
   readonly selectedAssetId: string | null
+  /** Latest rehearsal frame; its drones are drawn on top of the routes. Null hides them. */
+  readonly frame: FrameMessage | null
   readonly onAddWaypoint: (latDeg: number, lonDeg: number) => void
   readonly onRemoveWaypoint: (assetId: string, index: number) => void
 }
 
-/** 3D globe: draws routes and keep-out zones; left-click adds a waypoint, right-click deletes one. */
+/**
+ * 3D globe: draws routes, keep-out zones, and rehearsal drones.
+ * Left-click adds a waypoint, right-click deletes one.
+ */
 export function MissionMap(props: MissionMapProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const viewerRef = useRef<Viewer | null>(null)
+  const dronesRef = useRef<CustomDataSource | null>(null)
   const [mapError, setMapError] = useState<string | null>(null)
   // Click handlers are set up once; this ref lets them always call the latest props.
   const propsRef = useRef(props)
@@ -54,11 +63,13 @@ export function MissionMap(props: MissionMapProps) {
       return
     }
     viewerRef.current = viewer
+    dronesRef.current = createDroneLayer(viewer)
     const handler = attachClickHandlers(viewer, propsRef)
     return () => {
       handler.destroy()
       viewer.destroy()
       viewerRef.current = null
+      dronesRef.current = null
     }
   }, [])
 
@@ -75,6 +86,12 @@ export function MissionMap(props: MissionMapProps) {
     const viewer = viewerRef.current
     if (viewer && viewer.entities.values.length > 0) void viewer.zoomTo(viewer.entities)
   }, [mission.name])
+
+  // 4. Move the drones to the latest rehearsal frame. Routes above are left alone.
+  const { frame } = props
+  useEffect(() => {
+    if (dronesRef.current) showFrame(dronesRef.current, frame)
+  }, [frame])
 
   if (mapError) return <p role="alert" style={{ color: '#fff', padding: 24 }}>{mapError}</p>
   return <div ref={containerRef} style={{ position: 'absolute', inset: 0 }} />

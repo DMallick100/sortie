@@ -4,18 +4,24 @@ import { addRoute, appendWaypoint, DEFAULT_NEW_WAYPOINT_ALT_M, removeWaypoint } 
 import type { Mission } from './domain/mission'
 import { DEFAULT_CRUISE_SPEED_MPS } from './import/kml'
 import { readMissionFile } from './import/readMissionFile'
+import { RehearsalPanel } from './sim/RehearsalPanel'
+import { useRehearsal } from './sim/useRehearsal'
 import './App.css'
 
 const EMPTY_MISSION: Mission = { name: 'Untitled mission', routes: [], keepOutZones: [] }
+const DEFAULT_SPEED = 10
 
 export default function App() {
   const [mission, setMission] = useState<Mission>(EMPTY_MISSION)
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [speed, setSpeed] = useState(DEFAULT_SPEED)
+  const rehearsal = useRehearsal()
 
   async function loadFile(file: File) {
     try {
       const loaded = await readMissionFile(file)
+      rehearsal.stop() // drones from the old mission shouldn't fly over the new one
       setMission(loaded)
       setSelectedAssetId(loaded.routes[0]?.assetId ?? null)
       setError(null)
@@ -44,6 +50,11 @@ export default function App() {
     setSelectedAssetId(result.assetId)
   }
 
+  function handleSpeedChange(next: number) {
+    setSpeed(next)
+    rehearsal.setSpeed(next)
+  }
+
   function handleFileInput(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (file) void loadFile(file)
@@ -56,11 +67,15 @@ export default function App() {
     if (file) void loadFile(file)
   }
 
+  // Import/edit problems take priority; otherwise show the simulator's error, if any.
+  const shownError = error ?? rehearsal.error
+
   return (
     <div className="app" onDragOver={(e) => e.preventDefault()} onDrop={handleDrop}>
       <MissionMap
         mission={mission}
         selectedAssetId={selectedAssetId}
+        frame={rehearsal.frame}
         onAddWaypoint={handleAddWaypoint}
         onRemoveWaypoint={handleRemoveWaypoint}
       />
@@ -85,7 +100,13 @@ export default function App() {
         </ul>
         <p className="hint">Click map: add waypoint · Right-click waypoint: delete · Drop a file anywhere</p>
         {mission.keepOutZones.length > 0 && <p className="hint">{mission.keepOutZones.length} keep-out zone(s)</p>}
-        {error && <p role="alert" className="error">{error}</p>}
+        <RehearsalPanel
+          mission={mission}
+          rehearsal={rehearsal}
+          speed={speed}
+          onSpeedChange={handleSpeedChange}
+        />
+        {shownError && <p role="alert" className="error">{shownError}</p>}
       </aside>
     </div>
   )
