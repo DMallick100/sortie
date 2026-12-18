@@ -37,7 +37,7 @@ from sortie.opensky import Clock, OpenSkyClient
 from sortie.playback import End
 from sortie.protocol import Command, CommandKind, ProtocolError, parse_command, parse_start
 from sortie.report_wire import report_to_dict
-from sortie.streaming import OnFrame, Sleep, stream_frames
+from sortie.streaming import OnFrame, Sleep, cancel_and_wait, stream_frames
 from sortie.wire import done_message, error_message
 
 logger = logging.getLogger(__name__)
@@ -155,8 +155,7 @@ async def _run_session(
             result, request.speed, commands, websocket.send_json, sleep, on_frame
         )
     finally:
-        receiver.cancel()
-        await asyncio.gather(receiver, return_exceptions=True)
+        await cancel_and_wait({receiver})
 
     if control.end is End.COMPLETED:
         await websocket.send_json(done_message(result.final))

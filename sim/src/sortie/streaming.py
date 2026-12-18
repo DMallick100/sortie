@@ -7,7 +7,7 @@ Commands, and tests hand it fakes, so the loop runs instantly and deterministica
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 
 from sortie.engine import Frame, SimResult
 from sortie.playback import Control, End, apply_command, next_frame_index, wall_delay_sec
@@ -72,7 +72,22 @@ async def _sleep_or_command(
     get_task = asyncio.ensure_future(commands.get())
     sleep_task = asyncio.ensure_future(sleep(delay_sec))
     done, pending = await asyncio.wait({get_task, sleep_task}, return_when=asyncio.FIRST_COMPLETED)
+    await cancel_and_wait(pending)
+    return get_task.result() if get_task in done else None
+
+
+async def cancel_and_wait(tasks: Iterable[asyncio.Future[object]]) -> None:
+    """Cancel helper tasks and wait until they have stopped.
+
+    Uses asyncio.wait, not gather: gather re-raises a child's CancelledError in the caller, and
+    if the caller is itself being cancelled (e.g. the server tearing the session down), that
+    foreign CancelledError escapes the caller's cancel scope instead of ending it cleanly.
+    """
+    pending = set(tasks)
     for task in pending:
         task.cancel()
-    await asyncio.gather(*pending, return_exceptions=True)
-    return get_task.result() if get_task in done else None
+    if pending:
+        await asyncio.wait(pending)
+    for task in pending:
+        if task.done() and not task.cancelled():
+            task.exception()  # mark it retrieved; helpers report their own errors
