@@ -5,6 +5,7 @@ description = "Faster-than-real-time multi-UAS mission rehearsal engine"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.168.3",
+    "httpx>=0.28",
     "uvicorn[standard]>=0.58.0",
 ]
 

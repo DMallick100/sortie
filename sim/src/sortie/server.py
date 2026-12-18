@@ -8,15 +8,22 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import time
+from typing import Any
 
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 from starlette.websockets import WebSocketState
 
+from sortie.airspace import TrafficProvider, check_airspace
+from sortie.airspace_request import parse_bbox, parse_deconflict_request
+from sortie.airspace_wire import report_to_dict as airspace_report_to_dict
+from sortie.airspace_wire import traffic_to_dict
 from sortie.analysis_request import parse_analyze_request
 from sortie.engine import simulate
 from sortie.failures import PRESETS
 from sortie.montecarlo import run_batch
+from sortie.opensky import Clock, OpenSkyClient
 from sortie.playback import End
 from sortie.protocol import Command, CommandKind, ProtocolError, parse_command, parse_start
 from sortie.report_wire import report_to_dict
@@ -31,9 +38,24 @@ HTTP_UNPROCESSABLE = 422
 HTTP_SERVER_ERROR = 500
 
 
-def create_app(sleep: Sleep = asyncio.sleep) -> FastAPI:
-    """Build the app. Tests pass a no-op `sleep` so playback runs instantly."""
+class _BadRequest(Exception):
+    """Carries an HTTP status and a user-facing message out of a request helper."""
+
+    def __init__(self, status_code: int, message: str) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.message = message
+
+
+def create_app(
+    sleep: Sleep = asyncio.sleep,
+    traffic: TrafficProvider | None = None,
+    clock: Clock = time.time,
+) -> FastAPI:
+    """Build the app. Tests pass a no-op `sleep` so playback runs instantly, and a fake
+    `traffic` provider and `clock` so nothing calls OpenSky."""
     app = FastAPI(title="Sortie rehearsal server")
+    provider = traffic or OpenSkyClient(clock=clock)
 
     @app.get("/health")
     def health() -> dict[str, str]:
@@ -43,11 +65,9 @@ def create_app(sleep: Sleep = asyncio.sleep) -> FastAPI:
     async def analyze(request: Request) -> JSONResponse:
         """Run a Monte Carlo batch. 400 = not JSON, 422 = invalid request, 500 = server fault."""
         try:
-            data = json.loads(await request.body(), parse_constant=_reject_non_finite)
-        except ValueError:  # bad JSON, bad UTF-8, or NaN/Infinity
-            return _error_response(HTTP_BAD_REQUEST, "The request body is not valid JSON")
-        try:
-            parsed = parse_analyze_request(data)
+            parsed = parse_analyze_request(await _json_body(request))
+        except _BadRequest as error:
+            return _error_response(error.status_code, error.message)
         except ValueError as error:  # includes ProtocolError and MissionFormatError
             return _error_response(HTTP_UNPROCESSABLE, str(error))
         try:
@@ -59,6 +79,36 @@ def create_app(sleep: Sleep = asyncio.sleep) -> FastAPI:
             logger.exception("Analysis failed")
             return _error_response(HTTP_SERVER_ERROR, UNEXPECTED_ERROR)
         return JSONResponse(report_to_dict(report, parsed.preset))
+
+    @app.get("/api/traffic")
+    async def traffic_in_box(request: Request) -> JSONResponse:
+        """Aircraft in a box: live from OpenSky, or the recorded snapshot if that fails."""
+        try:
+            bbox = parse_bbox(request.query_params)
+        except ValueError as error:
+            return _error_response(HTTP_UNPROCESSABLE, str(error))
+        try:
+            snapshot = await asyncio.to_thread(provider.fetch, bbox)
+        except Exception:
+            logger.exception("Traffic fetch failed")
+            return _error_response(HTTP_SERVER_ERROR, UNEXPECTED_ERROR)
+        return JSONResponse(traffic_to_dict(snapshot, bbox))
+
+    @app.post("/api/deconflict")
+    async def deconflict(request: Request) -> JSONResponse:
+        """4D conflicts and verified fixes. 400 = not JSON, 422 = invalid, 500 = server fault."""
+        try:
+            parsed = parse_deconflict_request(await _json_body(request), clock())
+        except _BadRequest as error:
+            return _error_response(error.status_code, error.message)
+        except ValueError as error:
+            return _error_response(HTTP_UNPROCESSABLE, str(error))
+        try:
+            report = await asyncio.to_thread(check_airspace, parsed, provider)
+        except Exception:
+            logger.exception("Deconfliction failed")
+            return _error_response(HTTP_SERVER_ERROR, UNEXPECTED_ERROR)
+        return JSONResponse(airspace_report_to_dict(report))
 
     @app.websocket("/ws/rehearse")
     async def rehearse(websocket: WebSocket) -> None:
@@ -73,6 +123,13 @@ def create_app(sleep: Sleep = asyncio.sleep) -> FastAPI:
         await _close_quietly(websocket)
 
     return app
+
+
+async def _json_body(request: Request) -> Any:
+    try:
+        return json.loads(await request.body(), parse_constant=_reject_non_finite)
+    except ValueError as error:  # bad JSON, bad UTF-8, or NaN/Infinity
+        raise _BadRequest(HTTP_BAD_REQUEST, "The request body is not valid JSON") from error
 
 
 def _reject_non_finite(name: str) -> float:
