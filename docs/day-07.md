@@ -27,13 +27,13 @@ confirmed by the `X-Rate-Limit-Remaining` header):
 
 | Limit | Value | What we do |
 |---|---|---|
-| Daily credits (anonymous, per IP) | 400 | a box of 25 sq° or less costs 1 credit; we refuse bigger boxes |
+| Daily credits (anonymous, per IP) | 400 | a box costs 1 credit up to 25 sq°, 2 up to 100, 3 up to 400, 4 above; the map never asks for more than 400 sq° (see **Viewport traffic**) |
 | Time resolution | 10 s | answers are cached 10 s per box (`opensky.py`) |
 | Rate-limited answer | HTTP 429 + `X-Rate-Limit-Retry-After-Seconds` | no calls at all until that time passes |
 
-The web app polls every 15 s while traffic is shown: about 240 credits an hour, so anonymous
-access lasts under 2 hours of continuous polling a day. Boxes are widened to a 0.1° grid so the
-map's polling and **Check conflicts** share one cache entry.
+The web app polls every 15 s per credit a box costs (15 s for a city, 45 s for a few states):
+at most about 240 credits an hour, so anonymous access lasts under 2 hours of continuous polling
+a day. Boxes are widened to a 0.1° grid on the server (0.5° in the web app).
 
 **Fallback.** If OpenSky times out (8 s), errors, rate-limits us, or sends something unreadable,
 the server never crashes and never pretends: it answers with the **recorded** snapshot in
@@ -173,8 +173,10 @@ route's own launch.
 }
 ```
 
-`callsign`, `altM`, `groundSpeedMps`, `trackDeg`, `verticalRateMps` may be `null`. `422` for a
-missing, non-numeric, inverted, or larger-than-25-sq° box.
+`callsign`, `altM`, `groundSpeedMps`, `trackDeg`, `verticalRateMps` may be `null`. The response
+also has `"credits": {"usedTodayEstimate": 5, "remaining": 375, "dailyLimit": 400}`. `422` for a
+missing, non-numeric, inverted, or antimeridian-crossing box, or one larger than 400 sq° once
+widened to the 0.1° grid. **Check conflicts** still limits the mission's own box to 25 sq°.
 
 `POST /api/deconflict`
 
@@ -217,14 +219,77 @@ worker thread (`asyncio.to_thread`).
 | File | Role |
 |---|---|
 | `sim/src/sortie/traffic.py` | `Aircraft`, `BoundingBox`, `TrafficSnapshot`, OpenSky row parsing, `predict`, recorded snapshot |
-| `sim/src/sortie/opensky.py` | HTTP client: cache, 429 back-off, recorded fallback |
+| `sim/src/sortie/opensky.py` | HTTP client: bbox-keyed cache, 429 back-off, recorded fallback |
+| `sim/src/sortie/credits.py` | OpenSky credit tiers by area, per-UTC-day credit meter |
 | `sim/src/sortie/deconflict.py` | separation rules, `find_conflicts`, `Conflict` |
 | `sim/src/sortie/detour.py` | route-around-a-zone geometry, `retime` |
 | `sim/src/sortie/resolve.py` | verified fix search, `Resolution` |
 | `sim/src/sortie/airspace_request.py`, `airspace.py`, `airspace_wire.py` | validation, orchestration, camelCase JSON |
 | `web/src/airspace/` | parsers, API client, formatting, polling and check hooks, panel, conflict list |
+| `web/src/airspace/viewport.ts`, `drawn.ts` | view rectangle → fetch box, credit tiers, zoom-in limit; which aircraft to draw |
 | `web/src/map/aircraft.ts`, `conflicts.ts` | aircraft arrows and conflict rings, each in its own Cesium data source |
+| `web/src/map/viewWatch.ts`, `devView.ts` | reports the camera's view once it settles; dev-only `?view=` start position |
 | `web/src/sim/http.ts` | shared fetch + error messages (also used by Analyze) |
 
 Aircraft are drawn at ground level, like a radar scope, with altitude in the label: airliners at
 11 km would otherwise sit above the camera and vanish.
+
+## Viewport traffic
+
+**Show live traffic** follows the camera, not the mission: zoom in on San Jose and you get Bay
+Area aircraft, and nothing is fetched for Florida. **Check conflicts** is unchanged: it still
+uses the mission's own box (extent + 1°).
+
+**From camera to request** (`web/src/map/viewWatch.ts`, `web/src/airspace/viewport.ts`):
+
+1. When the camera stops (`camera.moveEnd`) and stays still for 750 ms (`VIEW_SETTLE_MS`), the
+   map reports `camera.computeViewRectangle()` in degrees. Cesium returns nothing when the camera
+   sees no ground (looking at sky, or zoomed so far out the globe is a dot): the panel says to
+   tilt toward the ground and nothing is fetched.
+2. A view across the 180th meridian (`west > east`, e.g. Fiji) is clamped to its larger side.
+   OpenSky takes one box that can't cross the line, and two requests would cost double. The
+   server rejects crossing boxes with a 422.
+3. The box is widened outward to a 0.5° grid (`VIEW_GRID_DEG`), so small pans ask for the same
+   box and hit the server's 10 s cache.
+4. If the widened box is over 400 sq° (`MAX_FETCH_AREA_SQ_DEG`, roughly a few US states), the
+   panel says **Zoom in to see live traffic** and the aircraft are cleared. Otherwise the box is
+   fetched immediately and re-polled.
+
+**Stale answers.** A new box aborts the old request (`AbortController`), and an answer is only
+used if its echoed `bbox` is exactly the box we asked about (`isCurrentAnswer`). While a new box
+loads, the previous aircraft stay, but only those inside the current view are drawn.
+
+**Credits.** Square degrees are latitude range × longitude range, so a box near the poles costs
+more than the same-looking view at the equator.
+
+| Widened box | Credits per request | Poll interval | Credits per hour |
+|---|---|---|---|
+| ≤ 25 sq° (a metro area) | 1 | 15 s | 240 |
+| ≤ 100 sq° | 2 | 30 s | 240 |
+| ≤ 400 sq° (a few states) | 3 | 45 s | 240 |
+| bigger | 4 | not fetched: "Zoom in" | 0 |
+
+Polling slows as boxes get pricier (`pollIntervalMs`), so credits per hour stay flat. The panel
+shows "~N of 400 OpenSky credits used today (estimate)": the server counts what it spent per UTC
+day (`credits.py`). It's an estimate because other programs on the same IP spend credits too and
+a restart forgets. When OpenSky sends `X-Rate-Limit-Remaining`, the panel adds "OpenSky says N
+left". 429 answers aren't counted.
+
+**Shared cache.** The server caches each box for 10 s, and a fresh *live* answer for a box also
+serves any box inside it, cut down to that box. If the mission is on screen, **Check conflicts**
+reuses the viewport's answer and costs nothing. Recorded answers are only reused for their own box.
+
+**Recorded fallback outside Indiana.** The recorded snapshot only covers Lafayette, IN
+(39.4–41.5° N, 85.9–88° W). If OpenSky fails and the view misses that area, the answer is an
+empty list with "Live traffic unavailable right now; recorded data only covers Lafayette, IN."
+A view that partly overlaps gets the recorded aircraft inside it, plus a notice that recorded
+data only covers Lafayette. It is always labeled **RECORDED**, never live.
+
+**Drawing.** Only aircraft inside the visible rectangle are drawn, at most 300
+(`MAX_DRAWN_AIRCRAFT`), nearest the middle of the view first. The panel says "showing 300 of 340
+aircraft in view" when the cap applies. On each refresh, aircraft already on the map are moved in
+place rather than re-created.
+
+**Dev shortcut.** In `npm run dev` only, `http://localhost:5173/?view=37.33,-121.89,60` starts
+the camera over San Jose from 60 km up (`lat,lon,heightKm`). Production builds ignore it.
+
