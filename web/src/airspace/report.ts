@@ -126,14 +126,15 @@ function resolution(value: unknown): Resolution {
     assetId: str(obj, 'assetId'),
     kinds: list(obj, 'kinds', (k) => oneOf({ kind: k }, 'kind', FIX_KINDS, 'fix kind')),
     description: str(obj, 'description'),
-    route: route(obj.route),
+    route: parseRoute(obj.route),
     addedDelaySec: num(obj, 'addedDelaySec'),
     altitudeOffsetM: num(obj, 'altitudeOffsetM'),
     addedDistanceM: num(obj, 'addedDistanceM'),
   }
 }
 
-function route(value: unknown): Route {
+/** A whole Route from the server (also used by the Connect re-plan). */
+export function parseRoute(value: unknown): Route {
   const obj = asObject(value, 'route')
   return {
     assetId: str(obj, 'assetId'),

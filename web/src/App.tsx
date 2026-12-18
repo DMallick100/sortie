@@ -5,13 +5,16 @@ import { trafficBox, type Aircraft } from './airspace/traffic'
 import { deconflictFor, useDeconflict } from './airspace/useDeconflict'
 import { useTraffic } from './airspace/useTraffic'
 import { AnalysisPanel } from './analysis/AnalysisPanel'
+import { ConnectPanel } from './connect/ConnectPanel'
+import { useConnect } from './connect/useConnect'
 import type { FailurePoint } from './analysis/report'
 import { analysisFor, useAnalysis } from './analysis/useAnalysis'
 import { MissionMap } from './map/MissionMap'
 import { addRoute, appendWaypoint, DEFAULT_NEW_WAYPOINT_ALT_M, removeWaypoint, replaceRoute } from './domain/editing'
-import type { Mission } from './domain/mission'
+import type { Mission, Route } from './domain/mission'
 import { DEFAULT_CRUISE_SPEED_MPS } from './import/kml'
 import { readMissionFile } from './import/readMissionFile'
+import { flyableMission } from './sim/flyable'
 import { RehearsalPanel } from './sim/RehearsalPanel'
 import { useRehearsal } from './sim/useRehearsal'
 import './App.css'
@@ -32,6 +35,8 @@ export default function App() {
   const [showTraffic, setShowTraffic] = useState(false)
   const traffic = useTraffic(showTraffic, trafficBox(mission))
   const deconflict = useDeconflict()
+  const [taskMode, setTaskMode] = useState(false)
+  const connect = useConnect(handleReplan)
   // Results belong to the mission they were run on; any edit or import makes a new mission
   // object, which hides the old results and their map points.
   const currentAnalysis = analysisFor(analysis, mission)
@@ -46,6 +51,36 @@ export default function App() {
       setError(null)
     } catch (e) {
       console.error('Import failed', e)
+      setError(e instanceof Error ? e.message : String(e))
+    }
+  }
+
+  function handleMapClick(latDeg: number, lonDeg: number) {
+    if (taskMode && selectedAssetId) {
+      setTaskMode(false) // one task per click; press the button again for another
+      connect.sendTask({
+        mission,
+        flyable: flyableMission(mission),
+        assetId: selectedAssetId,
+        latDeg,
+        lonDeg,
+        frame: rehearsal.frame,
+      })
+      return
+    }
+    handleAddWaypoint(latDeg, lonDeg)
+  }
+
+  /** A verified re-plan from a CoT task. Only applied to the plan the task was sent for. */
+  function handleReplan(route: Route, sentFor: Mission) {
+    if (mission !== sentFor) {
+      setError('The plan changed while the task was being re-planned; send the task again.')
+      return
+    }
+    try {
+      setMission(replaceRoute(sentFor, route))
+      setError(null)
+    } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     }
   }
@@ -97,7 +132,12 @@ export default function App() {
 
   // Import/edit problems take priority; otherwise show the simulator's errors, if any.
   const shownError =
-    error ?? rehearsal.error ?? currentAnalysis.error ?? currentDeconflict.error ?? (showTraffic ? traffic.error : null)
+    error ??
+    rehearsal.error ??
+    currentAnalysis.error ??
+    currentDeconflict.error ??
+    connect.error ??
+    (showTraffic ? traffic.error : null)
 
   return (
     <div className="app" onDragOver={(e) => e.preventDefault()} onDrop={handleDrop}>
@@ -108,7 +148,7 @@ export default function App() {
         failurePoints={currentAnalysis.report?.failurePoints ?? NO_FAILURE_POINTS}
         aircraft={traffic.snapshot?.aircraft ?? NO_AIRCRAFT}
         conflicts={currentDeconflict.report?.conflicts ?? NO_CONFLICTS}
-        onAddWaypoint={handleAddWaypoint}
+        onAddWaypoint={handleMapClick}
         onRemoveWaypoint={handleRemoveWaypoint}
       />
       <aside className="panel">
@@ -147,6 +187,14 @@ export default function App() {
           deconflict={deconflict}
           current={currentDeconflict}
           onApplyFix={handleApplyFix}
+        />
+        <ConnectPanel
+          mission={mission}
+          selectedAssetId={selectedAssetId}
+          frame={rehearsal.frame}
+          connect={connect}
+          taskMode={taskMode}
+          onTaskModeChange={setTaskMode}
         />
         {shownError && <p role="alert" className="error">{shownError}</p>}
       </aside>

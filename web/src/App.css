@@ -73,3 +73,12 @@
 .fixes { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
 .button.fix { background: #0e7490; font-size: 12px; text-align: left; }
 .all-clear { margin: 0; color: #86efac; }
+
+/* Connect (Cursor-on-Target) section. */
+.connect { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #333; padding-top: 8px; }
+.connect h2 { font-size: 14px; margin: 0; }
+.cot-xml {
+  margin: 0; padding: 6px; max-height: 180px; overflow: auto; background: #111; color: #cbd5e1;
+  border-radius: 4px; font: 11px/1.35 ui-monospace, monospace; white-space: pre-wrap; word-break: break-all;
+}
+.button.task-mode { background: #b45309; }
