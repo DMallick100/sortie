@@ -26,6 +26,11 @@ describe('parseServerMessage', () => {
     expect(message).toEqual({ type: 'done', tSec: 300, summary: [entry] })
   })
 
+  it.each(['returning', 'returned', 'lost'])('accepts the failure status %s', (status) => {
+    const message = parseServerMessage(json({ type: 'frame', tSec: 1, vehicles: [{ ...vehicle, status }] }))
+    expect(message.type === 'frame' && message.vehicles[0].status).toBe(status)
+  })
+
   it('parses an error', () => {
     expect(parseServerMessage(json({ type: 'error', message: 'bad mission' }))).toEqual({
       type: 'error',
