@@ -30,6 +30,8 @@ make sim-server # in a second terminal: rehearsal server on :8000
 Import `web/src/import/fixtures/sample-mission.kml`, click **Rehearse**, and watch the drones fly.
 Under **Analyze**, pick conditions and click **Run 100 rehearsals** for a success rate with its
 confidence interval, failure causes, and failure locations on the map.
+Under **Airspace**, tick **Show live traffic** (OpenSky, or a clearly labeled recorded snapshot
+when it's unavailable), click **Check conflicts**, and apply a suggested fix.
 The engine also runs headless: `cd sim && uv run python -m sortie tests/fixtures/sample-mission.json`.
 
 ## Architecture
@@ -50,7 +52,7 @@ The engine also runs headless: `cd sim && uv run python -m sortie tests/fixtures
 - [x] Day 2: KML/KMZ import and editing (spec: docs/day-02.md)
 - [x] Days 3–4: multi-UAS kinematic sim at 10x+ speed, live playback over WebSocket (`make sim-server` + `make web`; spec: docs/day-04.md)
 - [x] Days 5–6: failure injection (wind, GPS loss, comms loss, attrition), 100-run Monte Carlo with Wilson 95% interval, failure causes on the map (spec: docs/day-05.md)
-- [ ] Days 7–8: 4D deconfliction against OpenSky traffic, resolution suggestions
+- [x] Days 7–8: 4D deconfliction against live OpenSky traffic (recorded fallback), drone-vs-drone and keep-out checks, verified fixes (delay, altitude, detour) applied in one click (spec: docs/day-07.md)
 - [ ] Day 9: Lattice adapter, publish entities
 - [ ] Day 10: Lattice adapter, receive tasks and re-plan; ingest sandbox tracks
 - [ ] Day 11: CoT adapter; ESP32-CAM detections over MQTT (stretch)
