@@ -142,6 +142,8 @@ class _TakServer:
 
     def close(self) -> None:
         if self.conn:
+            # shutdown sends FIN now; on Linux a bare close() waits for the recv() thread.
+            self.conn.shutdown(socket.SHUT_RDWR)
             self.conn.close()
         self.server.close()
 
