@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Sortie demo mission around Purdue University (West Lafayette, IN).
+  Built to show off every check:
+    - stadium-overwatch flies straight through the Ross-Ade stadium TFR  -> zone violation, detour fix
+    - recon-north and relay-east cross the same point ~110 s after launch at 100 m and 110 m
+                                                                          -> drone-vs-drone conflict, delay/altitude fix
+    - survey-west flies a clean loop                                      -> no conflicts
+  Coordinates are lon,lat,alt (KML order). Altitudes in meters. Open in Google Earth to preview.
+-->
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Purdue demo</name>
+    <Folder>
+      <name>Drones</name>
+      <Placemark>
+        <name>recon-north</name>
+        <description>Recon north along Northwestern Ave, then east.</description>
+        <LineString><coordinates>
+          -86.9000,40.4150,100
+          -86.9050,40.4500,100
+          -86.8800,40.4520,100
+        </coordinates></LineString>
+      </Placemark>
+      <Placemark>
+        <name>relay-east</name>
+        <description>Comms relay flying east. Crosses recon-north at the same time.</description>
+        <LineString><coordinates>
+          -86.92167,40.4300,110
+          -86.8900,40.4300,110
+        </coordinates></LineString>
+      </Placemark>
+      <Placemark>
+        <name>stadium-overwatch</name>
+        <description>Planned straight through the stadium TFR (deliberate planning error).</description>
+        <LineString><coordinates>
+          -86.9120,40.4250,120
+          -86.9220,40.4450,120
+        </coordinates></LineString>
+      </Placemark>
+      <Placemark>
+        <name>survey-west</name>
+        <description>Clean survey loop over west campus.</description>
+        <LineString><coordinates>
+          -86.9350,40.4250,90
+          -86.9350,40.4400,90
+          -86.9500,40.4400,90
+          -86.9500,40.4250,90
+        </coordinates></LineString>
+      </Placemark>
+    </Folder>
+    <Folder>
+      <name>Airspace</name>
+      <Placemark>
+        <name>ross-ade-tfr</name>
+        <description>Game-day temporary flight restriction over Ross-Ade Stadium.</description>
+        <ExtendedData>
+          <Data name="floorM"><value>0</value></Data>
+          <Data name="ceilingM"><value>900</value></Data>
+        </ExtendedData>
+        <Polygon><outerBoundaryIs><LinearRing><coordinates>
+          -86.9195,40.4335 -86.9150,40.4335 -86.9150,40.4365 -86.9195,40.4365 -86.9195,40.4335
+        </coordinates></LinearRing></outerBoundaryIs></Polygon>
+      </Placemark>
+      <Placemark>
+        <name>hospital-heliport</name>
+        <description>Keep clear of the hospital helipad (low ceiling). No route touches it.</description>
+        <ExtendedData>
+          <Data name="floorM"><value>0</value></Data>
+          <Data name="ceilingM"><value>150</value></Data>
+        </ExtendedData>
+        <Polygon><outerBoundaryIs><LinearRing><coordinates>
+          -86.8960,40.4140 -86.8915,40.4140 -86.8915,40.4175 -86.8960,40.4175 -86.8960,40.4140
+        </coordinates></LinearRing></outerBoundaryIs></Polygon>
+      </Placemark>
+      <Placemark>
+        <name>launch-point</name>
+        <Point><coordinates>-86.9000,40.4150,0</coordinates></Point>
+      </Placemark>
+    </Folder>
+  </Document>
+</kml>
