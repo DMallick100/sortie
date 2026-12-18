@@ -27,3 +27,8 @@ def test_interval_shrinks_with_more_trials():
 def test_rejects_impossible_counts(successes, trials):
     with pytest.raises(ValueError):
         wilson_interval(successes, trials)
+
+
+def test_edges_are_exact():
+    assert wilson_interval(0, 100)[0] == 0.0
+    assert wilson_interval(100, 100)[1] == 1.0
