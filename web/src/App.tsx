@@ -1,4 +1,7 @@
 import { useState, type ChangeEvent, type DragEvent } from 'react'
+import { AnalysisPanel } from './analysis/AnalysisPanel'
+import type { FailurePoint } from './analysis/report'
+import { analysisFor, useAnalysis } from './analysis/useAnalysis'
 import { MissionMap } from './map/MissionMap'
 import { addRoute, appendWaypoint, DEFAULT_NEW_WAYPOINT_ALT_M, removeWaypoint } from './domain/editing'
 import type { Mission } from './domain/mission'
@@ -10,6 +13,7 @@ import './App.css'
 
 const EMPTY_MISSION: Mission = { name: 'Untitled mission', routes: [], keepOutZones: [] }
 const DEFAULT_SPEED = 10
+const NO_FAILURE_POINTS: readonly FailurePoint[] = []
 
 export default function App() {
   const [mission, setMission] = useState<Mission>(EMPTY_MISSION)
@@ -17,6 +21,10 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const [speed, setSpeed] = useState(DEFAULT_SPEED)
   const rehearsal = useRehearsal()
+  const analysis = useAnalysis()
+  // Results belong to the mission they were run on; any edit or import makes a new mission
+  // object, which hides the old results and their map points.
+  const currentAnalysis = analysisFor(analysis, mission)
 
   async function loadFile(file: File) {
     try {
@@ -67,8 +75,8 @@ export default function App() {
     if (file) void loadFile(file)
   }
 
-  // Import/edit problems take priority; otherwise show the simulator's error, if any.
-  const shownError = error ?? rehearsal.error
+  // Import/edit problems take priority; otherwise show the simulator's errors, if any.
+  const shownError = error ?? rehearsal.error ?? currentAnalysis.error
 
   return (
     <div className="app" onDragOver={(e) => e.preventDefault()} onDrop={handleDrop}>
@@ -76,6 +84,7 @@ export default function App() {
         mission={mission}
         selectedAssetId={selectedAssetId}
         frame={rehearsal.frame}
+        failurePoints={currentAnalysis.report?.failurePoints ?? NO_FAILURE_POINTS}
         onAddWaypoint={handleAddWaypoint}
         onRemoveWaypoint={handleRemoveWaypoint}
       />
@@ -106,6 +115,7 @@ export default function App() {
           speed={speed}
           onSpeedChange={handleSpeedChange}
         />
+        <AnalysisPanel mission={mission} analysis={analysis} current={currentAnalysis} />
         {shownError && <p role="alert" className="error">{shownError}</p>}
       </aside>
     </div>

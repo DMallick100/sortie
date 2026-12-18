@@ -3,7 +3,18 @@
  * Nothing from the socket is trusted until parseServerMessage has checked its shape.
  */
 
-export const VEHICLE_STATUSES = ['flying', 'complete', 'battery_depleted'] as const
+import { asObject, list, num, oneOf, ServerMessageError, str, type Json } from './validate'
+
+export { ServerMessageError } from './validate'
+
+export const VEHICLE_STATUSES = [
+  'flying',
+  'returning',
+  'complete',
+  'battery_depleted',
+  'returned',
+  'lost',
+] as const
 export type VehicleStatus = (typeof VEHICLE_STATUSES)[number]
 
 export interface VehicleSnapshot {
@@ -42,15 +53,6 @@ export interface ErrorMessage {
 }
 
 export type ServerMessage = FrameMessage | DoneMessage | ErrorMessage
-
-export class ServerMessageError extends Error {
-  constructor(message: string) {
-    super(message)
-    this.name = 'ServerMessageError'
-  }
-}
-
-type Json = Readonly<Record<string, unknown>>
 
 /** Parses one WebSocket message. Throws ServerMessageError if it isn't a known, well-formed message. */
 export function parseServerMessage(raw: string): ServerMessage {
@@ -97,36 +99,6 @@ function summary(value: unknown): VehicleSummary {
   }
 }
 
-function asObject(value: unknown, what: string): Json {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new ServerMessageError(`Expected ${what} to be an object`)
-  }
-  return value as Json
-}
-
-function num(obj: Json, key: string): number {
-  const value = obj[key]
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
-    throw new ServerMessageError(`Expected ${key} to be a number`)
-  }
-  return value
-}
-
-function str(obj: Json, key: string): string {
-  const value = obj[key]
-  if (typeof value !== 'string') throw new ServerMessageError(`Expected ${key} to be a string`)
-  return value
-}
-
 function status(obj: Json): VehicleStatus {
-  const value = obj.status
-  const known = VEHICLE_STATUSES.find((s) => s === value)
-  if (!known) throw new ServerMessageError(`Unknown vehicle status: ${String(value)}`)
-  return known
-}
-
-function list<T>(obj: Json, key: string, parse: (value: unknown) => T): readonly T[] {
-  const value = obj[key]
-  if (!Array.isArray(value)) throw new ServerMessageError(`Expected ${key} to be a list`)
-  return value.map(parse)
+  return oneOf(obj, 'status', VEHICLE_STATUSES, 'vehicle status')
 }

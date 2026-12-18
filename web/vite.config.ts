@@ -5,7 +5,9 @@ import { defineConfig } from 'vitest/config'
 // puts them in public/cesium on install.
 const CESIUM_BASE_URL = '/cesium'
 // The Python rehearsal server (make sim-server). The browser connects same-origin and Vite
-// forwards the WebSocket, so there is no CORS to configure. Override with SIM_SERVER_URL.
+// forwards the WebSocket and /api requests, so there is no CORS to configure. Override with
+// SIM_SERVER_URL. If the sim is down, Vite answers /api requests with 502, which the app shows
+// as "Start the simulator".
 const SIM_SERVER_URL = process.env.SIM_SERVER_URL ?? 'http://localhost:8000'
 
 export default defineConfig({
@@ -15,6 +17,7 @@ export default defineConfig({
   },
   server: {
     proxy: {
+      '/api': SIM_SERVER_URL,
       '/ws/rehearse': {
         target: SIM_SERVER_URL,
         ws: true,

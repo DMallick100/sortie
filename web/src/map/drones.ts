@@ -27,8 +27,11 @@ const ALWAYS_ON_TOP = Number.POSITIVE_INFINITY
 
 export const STATUS_COLORS: Readonly<Record<VehicleStatus, Color>> = {
   flying: Color.LIME,
+  returning: Color.GOLD,
   complete: Color.DODGERBLUE,
   battery_depleted: Color.ORANGERED,
+  returned: Color.GOLDENROD,
+  lost: Color.DARKGRAY,
 }
 
 const droneId = (assetId: string) => `drone|${assetId}`

@@ -1,6 +1,7 @@
 .app { position: absolute; inset: 0; font: 14px/1.4 system-ui, sans-serif; }
 .panel {
-  position: absolute; top: 12px; left: 12px; width: 240px; padding: 12px;
+  position: absolute; top: 12px; left: 12px; width: 280px; padding: 12px;
+  max-height: calc(100% - 48px); overflow-y: auto;
   background: rgba(20, 22, 26, 0.88); color: #eee; border-radius: 8px;
   display: flex; flex-direction: column; gap: 8px;
 }
@@ -23,7 +24,34 @@
 .clock { margin: 0; font: 600 18px/1.2 ui-monospace, monospace; }
 .drones { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
-/* Match the marker colors in src/map/drones.ts (Cesium LIME, DODGERBLUE, ORANGERED). */
+/* Match the marker colors in src/map/drones.ts (Cesium LIME, GOLD, DODGERBLUE, ORANGERED, GOLDENROD, DARKGRAY). */
 .status-flying { background: #00ff00; }
+.status-returning { background: #ffd700; }
 .status-complete { background: #1e90ff; }
 .status-battery_depleted { background: #ff4500; }
+.status-returned { background: #daa520; }
+.status-lost { background: #a9a9a9; }
+
+/* Analyze section. Cause colors: dark-mode categorical slots 1-5, CVD-validated against the
+   panel; keep in sync with CAUSE_COLORS in src/map/failures.ts. Text stays in text colors. */
+.analysis { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #333; padding-top: 8px; }
+.analysis h2 { font-size: 14px; margin: 0; }
+.analysis select { background: #333; color: #eee; border: 0; border-radius: 4px; padding: 2px 4px; font: inherit; flex: 1; min-width: 0; }
+.report { display: flex; flex-direction: column; gap: 6px; }
+.success-rate { margin: 0; font: 600 28px/1.1 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.cause-chart { margin: 0; }
+.cause-chart ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.cause-chart li { display: grid; grid-template-columns: 112px 1fr 28px; align-items: center; gap: 6px; font-size: 12px; }
+.cause-label { color: #ccc; }
+.cause-track { height: 10px; }
+.cause-bar { display: block; height: 100%; border-radius: 0 4px 4px 0; min-width: 0; }
+.cause-value { text-align: right; font-variant-numeric: tabular-nums; }
+.cause-lost { background: #338ced; }
+.cause-returned { background: #e76624; }
+.cause-battery { background: #00a888; }
+.cause-zone_violation { background: #d28e05; }
+.cause-incomplete { background: #e24d8b; }
+.drone-rates { list-style: none; margin: 0; padding: 0; font-size: 12px; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}

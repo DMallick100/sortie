@@ -15,8 +15,10 @@ import {
 } from 'cesium'
 import 'cesium/Build/Cesium/Widgets/widgets.css'
 import type { Mission } from '../domain/mission'
+import type { FailurePoint } from '../analysis/report'
 import type { FrameMessage } from '../sim/messages'
 import { createDroneLayer, showFrame } from './drones'
+import { createFailureLayer, showFailures } from './failures'
 
 const ROUTE_WIDTH_PX = 3
 const WAYPOINT_SIZE_PX = 10
@@ -32,18 +34,21 @@ interface MissionMapProps {
   readonly selectedAssetId: string | null
   /** Latest rehearsal frame; its drones are drawn on top of the routes. Null hides them. */
   readonly frame: FrameMessage | null
+  /** Monte Carlo failure locations, drawn as small dots by cause. Empty hides them. */
+  readonly failurePoints: readonly FailurePoint[]
   readonly onAddWaypoint: (latDeg: number, lonDeg: number) => void
   readonly onRemoveWaypoint: (assetId: string, index: number) => void
 }
 
 /**
- * 3D globe: draws routes, keep-out zones, and rehearsal drones.
+ * 3D globe: draws routes, keep-out zones, rehearsal drones, and Monte Carlo failure points.
  * Left-click adds a waypoint, right-click deletes one.
  */
 export function MissionMap(props: MissionMapProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const viewerRef = useRef<Viewer | null>(null)
   const dronesRef = useRef<CustomDataSource | null>(null)
+  const failuresRef = useRef<CustomDataSource | null>(null)
   const [mapError, setMapError] = useState<string | null>(null)
   // Click handlers are set up once; this ref lets them always call the latest props.
   const propsRef = useRef(props)
@@ -64,12 +69,14 @@ export function MissionMap(props: MissionMapProps) {
     }
     viewerRef.current = viewer
     dronesRef.current = createDroneLayer(viewer)
+    failuresRef.current = createFailureLayer(viewer)
     const handler = attachClickHandlers(viewer, propsRef)
     return () => {
       handler.destroy()
       viewer.destroy()
       viewerRef.current = null
       dronesRef.current = null
+      failuresRef.current = null
     }
   }, [])
 
@@ -92,6 +99,12 @@ export function MissionMap(props: MissionMapProps) {
   useEffect(() => {
     if (dronesRef.current) showFrame(dronesRef.current, frame)
   }, [frame])
+
+  // 5. Show the latest analysis's failure locations; an empty list clears them.
+  const { failurePoints } = props
+  useEffect(() => {
+    if (failuresRef.current) showFailures(failuresRef.current, failurePoints)
+  }, [failurePoints])
 
   if (mapError) return <p role="alert" style={{ color: '#fff', padding: 24 }}>{mapError}</p>
   return <div ref={containerRef} style={{ position: 'absolute', inset: 0 }} />
