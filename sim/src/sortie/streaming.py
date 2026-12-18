@@ -1,0 +1,72 @@
+"""The async playback loop: sends frames paced by sim time / speed, reacting to control messages.
+
+It knows nothing about WebSockets. The server hands it a `send` function and a queue of
+Commands, and tests hand it fakes, so the loop runs instantly and deterministically in tests.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Awaitable, Callable
+
+from sortie.engine import SimResult
+from sortie.playback import Control, End, apply_command, next_frame_index, wall_delay_sec
+from sortie.protocol import Command
+from sortie.wire import Message, frame_message
+
+Send = Callable[[Message], Awaitable[None]]
+Sleep = Callable[[float], Awaitable[None]]
+
+
+async def stream_frames(
+    result: SimResult,
+    speed: float,
+    commands: asyncio.Queue[Command],
+    send: Send,
+    sleep: Sleep = asyncio.sleep,
+) -> Control:
+    """Stream every frame (minus skipped ones) and return the final Control, whose `end` says why.
+
+    Applies queued commands between frames: pause blocks until resume, stop/disconnect end early.
+    """
+    frames = result.frames
+    times = [f.t_sec for f in frames]
+    last = len(frames) - 1
+    control = Control(speed=speed)
+    index = 0
+    while True:
+        control = _drain(commands, control)
+        if control.end is not None:
+            return control
+        if control.paused:
+            control = apply_command(control, await commands.get())
+            continue
+        await send(frame_message(frames[index]))
+        if index == last:
+            return Control(speed=control.speed, end=End.COMPLETED)
+        next_index = next_frame_index(times, index, control.speed)
+        delay = wall_delay_sec(times, index, next_index, control.speed)
+        command = await _sleep_or_command(commands, delay, sleep)
+        if command is not None:
+            control = apply_command(control, command)
+        index = next_index
+
+
+def _drain(commands: asyncio.Queue[Command], control: Control) -> Control:
+    """Apply every command already waiting, without blocking."""
+    while not commands.empty():
+        control = apply_command(control, commands.get_nowait())
+    return control
+
+
+async def _sleep_or_command(
+    commands: asyncio.Queue[Command], delay_sec: float, sleep: Sleep
+) -> Command | None:
+    """Wait `delay_sec`, but wake early if a command arrives so stop/pause feel instant."""
+    get_task = asyncio.ensure_future(commands.get())
+    sleep_task = asyncio.ensure_future(sleep(delay_sec))
+    done, pending = await asyncio.wait({get_task, sleep_task}, return_when=asyncio.FIRST_COMPLETED)
+    for task in pending:
+        task.cancel()
+    await asyncio.gather(*pending, return_exceptions=True)
+    return get_task.result() if get_task in done else None
