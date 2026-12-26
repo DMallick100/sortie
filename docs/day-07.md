@@ -1,5 +1,7 @@
 # Days 7–8: 4D deconfliction against live air traffic
 
+<sub>[README](../README.md) · previous: [day-05](day-05.md) · next: [day-09](day-09.md)</sub>
+
 Goal: answer "will this mission get too close to anything, and if so, what's the smallest change
 that fixes it?" Turn on live traffic, click **Check conflicts**, and get every conflict with
 manned aircraft, between our own drones, and with keep-out zones. Each one comes with one-click
@@ -286,8 +288,12 @@ A view that partly overlaps gets the recorded aircraft inside it, plus a notice 
 data only covers Lafayette. It is always labeled **RECORDED**, never live.
 
 **Drawing.** Only aircraft inside the visible rectangle are drawn, at most 300
-(`MAX_DRAWN_AIRCRAFT`), nearest the middle of the view first. The panel says "showing 300 of 340
-aircraft in view" when the cap applies. On each refresh, aircraft already on the map are moved in
+(`MAX_DRAWN_AIRCRAFT`), nearest the middle of the view first. Aircraft reporting `onGround`
+(parked or taxiing) are hidden unless **Show aircraft on the ground** is ticked, and they never
+count against the cap: the panel says "42 airborne (+18 on ground hidden)", or "showing 300 of
+340 airborne" when the cap applies. Deconfliction skips on-ground aircraft regardless.
+Callsign/altitude labels only appear when the camera is within 100 km of the aircraft
+(`LABEL_MAX_DISTANCE_M` in `web/src/map/aircraft.ts`); the arrows are always drawn. On each refresh, aircraft already on the map are moved in
 place rather than re-created.
 
 **Dev shortcut.** In `npm run dev` only, `http://localhost:5173/?view=37.33,-121.89,60` starts

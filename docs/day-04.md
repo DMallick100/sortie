@@ -1,5 +1,7 @@
 # Day 4: watch the drones fly
 
+<sub>[README](../README.md) · previous: [day-02](day-02.md) · next: [day-05](day-05.md)</sub>
+
 Goal: click **Rehearse** and see every drone fly its route on the 3D map, at 1×, 10×, or 50×,
 with pause, resume, and stop.
 

@@ -1,5 +1,7 @@
 # Day 2: KML/KMZ import and editing
 
+<sub>[README](../README.md) · next: [day-04](day-04.md)</sub>
+
 Goal: a planner can drop a `.kml` or `.kmz` file on the map and see its routes and keep-out
 zones, then add or delete waypoints by clicking. This is how LEAP ingests mission data
 ("open GIS formats, including KML and KMZ"), so it is worth knowing cold.

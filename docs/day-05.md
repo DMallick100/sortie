@@ -1,5 +1,7 @@
 # Days 5–6: failure injection and Monte Carlo
 
+<sub>[README](../README.md) · previous: [day-04](day-04.md) · next: [day-07](day-07.md)</sub>
+
 Goal: answer "how likely is this mission to work under contested conditions?" with a number and
 an honest error bar. Pick conditions, click **Run 100 rehearsals**, and get a success rate with
 its 95% confidence interval, failures broken down by cause, per-drone completion, and every
