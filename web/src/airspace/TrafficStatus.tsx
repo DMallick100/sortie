@@ -3,8 +3,8 @@ import { creditSummary, drawnSummary, sourceSummary, viewCostNote } from './form
 import type { TrafficState } from './useTraffic'
 import { MAX_FETCH_AREA_SQ_DEG, pollIntervalMs, type TrafficView } from './viewport'
 
-export const NO_GROUND_MESSAGE = 'Tilt the camera toward the ground to see live traffic.'
-export const ZOOM_IN_MESSAGE = 'Zoom in to see live traffic'
+const NO_GROUND_MESSAGE = 'Tilt the camera toward the ground to see live traffic.'
+const ZOOM_IN_MESSAGE = 'Zoom in to see live traffic'
 
 interface TrafficStatusProps {
   readonly traffic: TrafficState

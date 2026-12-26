@@ -10,3 +10,7 @@ __pycache__/
 .env.*
 !.env.example
 .DS_Store
+htmlcov/
+coverage.xml
+*.tsbuildinfo
+*.log

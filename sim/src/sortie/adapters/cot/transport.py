@@ -21,7 +21,6 @@ from sortie.adapters.cot.framing import split_events
 Scheme = Literal["udp", "tcp"]
 SCHEMES: tuple[Scheme, ...] = ("udp", "tcp")
 DEFAULT_PORTS: dict[Scheme, int] = {"udp": 6969, "tcp": 8087}  # SA multicast; TAK plain TCP
-DEFAULT_URL = "udp://239.2.3.1:6969"  # the standard TAK situational-awareness multicast group
 MAX_PORT = 65535
 # Multicast hop limit 1: packets stay on the local network segment and are never routed on.
 MULTICAST_TTL = 1
