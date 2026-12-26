@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   Cartesian2,
   Cartesian3,
@@ -36,6 +36,7 @@ const WAYPOINT_ID_PREFIX = 'wp|'
 /** Right-click hit area around the cursor, so small waypoint dots are easy to hit. */
 const PICK_TOLERANCE_PX = 12
 const METERS_PER_KM = 1000
+const MAP_UNAVAILABLE_MESSAGE = 'The 3D map could not start. This browser may not support WebGL.'
 
 interface MissionMapProps {
   readonly mission: Mission
@@ -60,7 +61,6 @@ interface MissionMapProps {
  * Left-click adds a waypoint, right-click deletes one.
  */
 export function MissionMap(props: MissionMapProps) {
-  const containerRef = useRef<HTMLDivElement>(null)
   const viewerRef = useRef<Viewer | null>(null)
   const dronesRef = useRef<CustomDataSource | null>(null)
   const failuresRef = useRef<CustomDataSource | null>(null)
@@ -73,15 +73,17 @@ export function MissionMap(props: MissionMapProps) {
     propsRef.current = props
   })
 
-  // 1. Create the viewer and click handlers once, when the component mounts.
-  useEffect(() => {
-    if (!containerRef.current) return
+  // 1. The viewer lives exactly as long as its container element: a ref callback creates it
+  // when the div is attached (before the effects below run) and its cleanup destroys it.
+  // If WebGL is unavailable, creation throws and the map is replaced by a readable message.
+  const attachViewer = useCallback((container: HTMLDivElement | null) => {
+    if (!container) return
     let viewer: Viewer
     try {
-      viewer = createViewer(containerRef.current)
+      viewer = createViewer(container)
     } catch (error) {
       console.error('Failed to create the 3D map', error)
-      setMapError('The 3D map could not start. This browser may not support WebGL.')
+      setMapError(MAP_UNAVAILABLE_MESSAGE)
       return
     }
     viewerRef.current = viewer
@@ -140,7 +142,7 @@ export function MissionMap(props: MissionMapProps) {
   }, [conflicts])
 
   if (mapError) return <p role="alert" style={{ color: '#fff', padding: 24 }}>{mapError}</p>
-  return <div ref={containerRef} style={{ position: 'absolute', inset: 0 }} />
+  return <div ref={attachViewer} style={{ position: 'absolute', inset: 0 }} />
 }
 
 /** Dev builds only: `?view=lat,lon,heightKm` starts the camera there (see devView.ts). */
