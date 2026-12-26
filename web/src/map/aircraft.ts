@@ -2,6 +2,7 @@
  * Manned aircraft in their own CustomDataSource: a small arrow pointing along each aircraft's
  * track, labeled with callsign and altitude. Drawn at ground level, like a radar scope: airliners
  * at 11 km would otherwise sit above the camera and vanish. The label carries the altitude.
+ * Arrows are always drawn; labels only once the camera is close enough to read them.
  */
 import {
   Cartesian2,
@@ -10,6 +11,7 @@ import {
   ConstantPositionProperty,
   ConstantProperty,
   CustomDataSource,
+  DistanceDisplayCondition,
   LabelStyle,
   Math as CesiumMath,
   VerticalOrigin,
@@ -27,6 +29,12 @@ const LABEL_FONT = '12px system-ui, sans-serif'
 const LABEL_OFFSET_PX = new Cartesian2(0, -14)
 const LABEL_OUTLINE_PX = 3
 const ALWAYS_ON_TOP = Number.POSITIVE_INFINITY
+/**
+ * Callsign/altitude labels appear only when the camera is within this distance of the aircraft
+ * (about a metro area's worth of view). Further out, hundreds of labels overlap into a smear.
+ */
+const LABEL_MAX_DISTANCE_M = 100_000
+const LABEL_VISIBLE_RANGE = new DistanceDisplayCondition(0, LABEL_MAX_DISTANCE_M)
 
 export function createAircraftLayer(viewer: Viewer): CustomDataSource {
   const layer = new CustomDataSource('aircraft')
@@ -87,6 +95,7 @@ function newAircraft(id: string, plane: Aircraft): Entity.ConstructorOptions {
       style: LabelStyle.FILL_AND_OUTLINE,
       verticalOrigin: VerticalOrigin.BOTTOM,
       pixelOffset: LABEL_OFFSET_PX,
+      distanceDisplayCondition: LABEL_VISIBLE_RANGE,
       disableDepthTestDistance: ALWAYS_ON_TOP,
     },
   }

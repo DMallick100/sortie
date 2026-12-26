@@ -57,10 +57,20 @@ describe('viewport traffic summaries', () => {
   const snapshot = parseTrafficSnapshot(TRAFFIC_JSON)
 
   it('says when the draw cap hides some aircraft', () => {
-    expect(drawnSummary({ shown: snapshot.aircraft, total: 2 })).toBe('2 aircraft in view')
-    expect(drawnSummary({ shown: snapshot.aircraft.slice(0, 1), total: 812 })).toBe(
+    const all = { shown: snapshot.aircraft, total: 2, hiddenOnGround: 0, includesOnGround: true }
+    expect(drawnSummary(all)).toBe('2 aircraft in view')
+    expect(drawnSummary({ ...all, shown: snapshot.aircraft.slice(0, 1), total: 812 })).toBe(
       'showing 1 of 812 aircraft in view',
     )
+  })
+
+  it('counts airborne aircraft and says how many on the ground are hidden', () => {
+    const airborne = { shown: snapshot.aircraft.slice(0, 1), total: 1, hiddenOnGround: 0, includesOnGround: false }
+    expect(drawnSummary(airborne)).toBe('1 airborne')
+    expect(drawnSummary({ ...airborne, total: 42, shown: [], hiddenOnGround: 18 })).toBe(
+      'showing 0 of 42 airborne (+18 on ground hidden)',
+    )
+    expect(drawnSummary({ ...airborne, hiddenOnGround: 18 })).toBe('1 airborne (+18 on ground hidden)')
   })
 
   it('labels the credit count as an estimate and adds OpenSky\'s own count', () => {

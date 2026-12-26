@@ -33,6 +33,7 @@ export default function App() {
   const rehearsal = useRehearsal()
   const analysis = useAnalysis()
   const [showTraffic, setShowTraffic] = useState(false)
+  const [showOnGround, setShowOnGround] = useState(false)
   // Live traffic follows the camera, not the mission: only what's on screen is fetched and drawn.
   const [viewRect, setViewRect] = useState<ViewRect | null>(null)
   const trafficView = useMemo(() => trafficViewFor(viewRect), [viewRect])
@@ -40,8 +41,11 @@ export default function App() {
   const traffic = useTraffic(showTraffic, inView?.request ?? null)
   // Memoized: the map redraws aircraft when this array changes, not on every rehearsal frame.
   const drawn = useMemo(
-    () => aircraftToDraw(traffic.snapshot?.aircraft ?? [], inView?.view ?? null),
-    [traffic.snapshot, inView],
+    () =>
+      aircraftToDraw(traffic.snapshot?.aircraft ?? [], inView?.view ?? null, {
+        includeOnGround: showOnGround,
+      }),
+    [traffic.snapshot, inView, showOnGround],
   )
   const deconflict = useDeconflict()
   const [taskMode, setTaskMode] = useState(false)
@@ -193,6 +197,8 @@ export default function App() {
           mission={mission}
           showTraffic={showTraffic}
           onShowTrafficChange={setShowTraffic}
+          showOnGround={showOnGround}
+          onShowOnGroundChange={setShowOnGround}
           traffic={traffic}
           trafficView={trafficView}
           drawn={drawn}

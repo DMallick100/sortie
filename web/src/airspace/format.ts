@@ -66,11 +66,16 @@ export function predictionNote(conflict: Conflict): string | null {
     : `predicted ${minutes} min past its last report`
 }
 
-/** "42 aircraft in view", or "showing 300 of 812 aircraft in view" when the draw cap applies. */
+/**
+ * "42 airborne (+18 on ground hidden)", "42 aircraft in view" when on-ground aircraft are shown,
+ * and "showing 300 of 812 ..." when the draw cap applies.
+ */
 export function drawnSummary(drawn: DrawnAircraft): string {
-  return drawn.shown.length < drawn.total
-    ? `showing ${drawn.shown.length} of ${drawn.total} aircraft in view`
-    : `${drawn.total} aircraft in view`
+  const noun = drawn.includesOnGround ? 'aircraft in view' : 'airborne'
+  const count =
+    drawn.shown.length < drawn.total ? `showing ${drawn.shown.length} of ${drawn.total}` : `${drawn.total}`
+  const hidden = drawn.hiddenOnGround > 0 ? ` (+${drawn.hiddenOnGround} on ground hidden)` : ''
+  return `${count} ${noun}${hidden}`
 }
 
 /** "~12 of 400 OpenSky credits used today (estimate) · OpenSky says 388 left". */

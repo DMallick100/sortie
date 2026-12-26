@@ -16,6 +16,9 @@ interface AirspacePanelProps {
   readonly mission: Mission
   readonly showTraffic: boolean
   readonly onShowTrafficChange: (show: boolean) => void
+  /** Also draw aircraft parked or taxiing (onGround). Off by default. */
+  readonly showOnGround: boolean
+  readonly onShowOnGroundChange: (show: boolean) => void
   readonly traffic: TrafficState
   /** What the camera shows, and whether that's small enough to fetch. */
   readonly trafficView: TrafficView
@@ -49,6 +52,16 @@ export function AirspacePanel(props: AirspacePanelProps) {
         />
         Show live traffic
       </label>
+      {showTraffic && (
+        <label className="hint row">
+          <input
+            type="checkbox"
+            checked={props.showOnGround}
+            onChange={(e) => props.onShowOnGroundChange(e.target.checked)}
+          />
+          Show aircraft on the ground
+        </label>
+      )}
       {showTraffic && <TrafficStatus traffic={traffic} view={props.trafficView} drawn={props.drawn} />}
       <label className="hint row">
         Ground elevation (m above sea level)
