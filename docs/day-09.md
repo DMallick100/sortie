@@ -1,6 +1,6 @@
 # Day 9: Connect, Sortie speaks Cursor-on-Target
 
-<sub>[README](../README.md) · previous: [day-07](day-07.md)</sub>
+<sub>[README](../README.md) · previous: [day-07](day-07.md) · next: [nav detector](nav-detector.md)</sub>
 
 Goal: hand Sortie's drones to the systems soldiers already look at, and take tasks back from
 them. While a rehearsal runs, every drone goes out as a Cursor-on-Target (CoT) event about once

@@ -1,0 +1,42 @@
+[
+  {
+    "log_id": "0eb056e3-e610-4e06-a745-921cffe3ceb5",
+    "log_date": "2026-12-30",
+    "sys_hw": "PX4_FMU_V6X",
+    "ver_sw_release": "v1.16.1 0",
+    "duration_s": 452,
+    "airframe_name": "Generic Flying Wing"
+  },
+  {
+    "log_id": "ea398daa-7465-406b-abf5-59640f52dadc",
+    "log_date": "2026-12-29",
+    "sys_hw": "PX4_FMU_V6X",
+    "ver_sw_release": "v1.16.1 0",
+    "duration_s": 584,
+    "airframe_name": "Generic Flying Wing"
+  },
+  {
+    "log_id": "29f26ce5-fd6b-47b4-a175-58ea0661b902",
+    "log_date": "2026-12-26",
+    "sys_hw": "PX4_FMU_V6X",
+    "ver_sw_release": "v1.14.3 0",
+    "duration_s": 450,
+    "airframe_name": "Generic Standard Plane"
+  },
+  {
+    "log_id": "ebc93adb-b784-4773-bb32-cefa5112aa7a",
+    "log_date": "2026-12-22",
+    "sys_hw": "CUBEPILOT_CUBEORANGEPLUS",
+    "ver_sw_release": "v1.15.2 0",
+    "duration_s": 859,
+    "airframe_name": "Generic Standard Plane"
+  },
+  {
+    "log_id": "36ed6029-a22f-454e-a861-d746e66205f8",
+    "log_date": "2026-12-21",
+    "sys_hw": "CUBEPILOT_CUBEORANGEPLUS",
+    "ver_sw_release": "v1.14.0 255",
+    "duration_s": 542,
+    "airframe_name": "Generic Standard Plane"
+  }
+]

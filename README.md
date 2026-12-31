@@ -106,14 +106,15 @@ The aircraft are live, so on rare occasions an extra aircraft conflict can appea
 
 - **Web:** React 19, TypeScript 7, Vite 8, CesiumJS 1.148, fflate (KMZ), Vitest, oxlint
 - **Sim:** Python 3.11+, FastAPI, uvicorn (WebSocket), httpx (OpenSky), defusedxml (hostile CoT XML), pytest, ruff, uv
-- **CI:** GitHub Actions on every push and PR, running lint, tests and the production build for both halves
+- **CI:** GitHub Actions on every push and PR, running lint and tests for the web, sim and ml packages, plus the web production build
 
 ## Testing
 
 | Suite | Count | Command |
 |---|---|---|
 | Web (Vitest) | 202 tests in 24 files | `cd web && npm test` |
-| Sim (pytest) | 467 tests, 99% line coverage (80% enforced) | `cd sim && uv run pytest` |
+| Sim (pytest) | 523 tests, 99% line coverage (80% enforced) | `cd sim && uv run pytest` |
+| ML (pytest) | 24 tests: mission split, metrics, model smoke training, PX4 log mapping | `cd ml && uv run pytest` |
 
 `make test` runs both. `make lint` type-checks and runs oxlint, ruff and ruff format. `make check`
 runs lint, tests and the production build. Some tests only exist to fail loudly: hostile CoT XML
@@ -153,6 +154,7 @@ Each step has a spec with its design notes, assumptions and API:
 - [Days 5–6: failure injection and Monte Carlo](docs/day-05.md)
 - [Days 7–8: 4D deconfliction, live traffic, verified fixes](docs/day-07.md)
 - [Day 9: Cursor-on-Target adapter and the Lattice path](docs/day-09.md)
+- [Nav detector, milestone 1: GNSS jamming/spoofing detection on a simulated sensor layer, with OOD and real-PX4-log results](docs/nav-detector.md)
 
 ## License
 
