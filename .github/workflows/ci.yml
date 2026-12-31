@@ -23,3 +23,13 @@ jobs:
       - run: uv sync
       - run: uv run ruff check . && uv run ruff format --check .
       - run: uv run pytest
+
+  ml:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: ml } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --python 3.11
+      - run: uv run ruff check . && uv run ruff format --check .
+      - run: uv run pytest
