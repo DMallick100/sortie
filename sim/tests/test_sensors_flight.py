@@ -30,7 +30,7 @@ def test_same_seed_same_flight_and_different_seed_differs():
     b = simulate_flight(ROUTE, 0, 0, IN_DISTRIBUTION, seed=11)
     c = simulate_flight(ROUTE, 0, 0, IN_DISTRIBUTION, seed=12)
     assert np.array_equal(a.series, b.series) and np.array_equal(a.labels, b.labels)
-    assert a.meta == b.meta
+    assert repr(a.meta) == repr(b.meta)  # NaN-safe: nan != nan
     assert not np.array_equal(a.series, c.series)
 
 
