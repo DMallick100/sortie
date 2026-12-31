@@ -10,7 +10,7 @@ from sortie.sensors.channels import CHANNELS, build_channels
 
 from sortie_ml.evaluation import Detector
 from sortie_ml.px4 import fetch, ulog_map
-from sortie_ml.px4.real_eval import score_segment, summarize
+from sortie_ml.px4.real_eval import clamp_gnss_to_sim, score_segment, summarize
 
 ENTRY = {
     "log_id": "a",
@@ -137,3 +137,14 @@ def test_real_scoring_counts_alarm_onsets_per_hour():
     assert summary["always_spoof_p1"]["per_flight_hour"] == pytest.approx(
         1 / (scored["evaluated_sec"] / 3600)
     )
+
+
+def test_gnss_clamp_diagnostic_squeezes_sats_and_hdop_into_sim_range(monkeypatch):
+    fake = SimpleNamespace(
+        data_list=[SimpleNamespace(name=k, data=v, multi_id=0) for k, v in _topics().items()]
+    )
+    monkeypatch.setattr(ulog_map, "ULog", lambda *_a, **_k: fake)
+    (raw,) = ulog_map.load_segments("fake.ulg")
+    clamped = clamp_gnss_to_sim(raw)
+    assert clamped.num_sats.max() == 14 and clamped.hdop.min() == 0.7
+    assert np.array_equal(clamped.vel_e, raw.vel_e)

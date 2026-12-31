@@ -13,11 +13,13 @@ import argparse
 import json
 import pickle
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import torch
-from sortie.sensors.channels import CHANNELS, build_channels
+from sortie.sensors.channels import CHANNELS, RawSensors, build_channels
+from sortie.sensors.gnss import GnssSpec
 from sortie.sensors.scenario import CLASS_NAMES
 
 from sortie_ml.cnn import WindowCNN
@@ -49,7 +51,7 @@ SIM_SAMPLE_ROWS = 2_000_000
 
 def load_detectors(models_dir: Path) -> list[Detector]:
     channels = CHANNEL_SETS[SET_NAME]
-    state = torch.load(models_dir / f"cnn_{SET_NAME}.pt", map_location="cpu")
+    state = torch.load(models_dir / f"cnn_{SET_NAME}.pt", map_location="cpu", weights_only=True)
     zeros = np.zeros(len(channels))
     model = WindowCNN(len(channels), len(CLASS_NAMES), zeros, np.ones(len(channels)))
     model.load_state_dict(state)
@@ -97,7 +99,22 @@ def summarize(segments: list[dict], detectors: list[Detector]) -> dict:
     return summary
 
 
-def run(log_dir: Path, models_dir: Path, sim_dir: Path) -> dict:
+def clamp_gnss_to_sim(raw: RawSensors) -> RawSensors:
+    """DIAGNOSTIC ONLY: squeeze satellite count and HDOP into the simulated receiver's range.
+
+    Real multi-constellation receivers report 25-45 satellites at HDOP ~0.5; the sim has 8-14
+    GPS satellites at HDOP 0.7-1.3. Re-scoring with these two clamped shows how much of the
+    false-alarm rate comes from that mismatch versus the air-data/GNSS consistency channels.
+    """
+    spec = GnssSpec()
+    return replace(
+        raw,
+        num_sats=np.clip(raw.num_sats, *spec.sats_in_view),
+        hdop=np.clip(raw.hdop, *spec.hdop_range),
+    )
+
+
+def run(log_dir: Path, models_dir: Path, sim_dir: Path, clamp_gnss: bool = False) -> dict:
     detectors = load_detectors(models_dir)
     logs, segments = [], []
     for path in sorted(log_dir.glob("*.ulg")):
@@ -108,12 +125,13 @@ def run(log_dir: Path, models_dir: Path, sim_dir: Path) -> dict:
             continue
         scored = []
         for raw in raws:
-            series = build_channels(raw)
+            series = build_channels(clamp_gnss_to_sim(raw) if clamp_gnss else raw)
             scored.append({**score_segment(series, detectors), "channels": channel_stats(series)})
         logs.append({"log": path.stem, "segments": scored})
         segments += scored
     sim = load_dataset(sim_dir)
     return {
+        "clamp_gnss_to_sim": clamp_gnss,
         "logs": logs,
         "summary": summarize(segments, detectors),
         "sim_channels": channel_stats(sim.series[:SIM_SAMPLE_ROWS]),
@@ -126,8 +144,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--models", type=Path, required=True)
     parser.add_argument("--sim", type=Path, required=True, help="sim dataset, for comparison")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument(
+        "--clamp-gnss", action="store_true", help="diagnostic: clamp sats/HDOP to the sim range"
+    )
     args = parser.parse_args(argv)
-    result = run(args.logs, args.models, args.sim)
+    result = run(args.logs, args.models, args.sim, args.clamp_gnss)
     args.out.write_text(json.dumps(result, indent=2))
     print(json.dumps(result["summary"], indent=2))
     return 0
