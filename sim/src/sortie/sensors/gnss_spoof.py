@@ -28,6 +28,7 @@ from sortie.sensors.attacks import SPOOF_ALERT_LIMIT_M, Spoofer, spoof_offset
 from sortie.sensors.constellations import GPS, Sky
 from sortie.sensors.noise import (
     POS_ERROR_SMOOTH_SAMPLES,
+    delayed,
     gauss_markov,
     gauss_markov_multi,
     moving_average,
@@ -103,12 +104,18 @@ def apply_spoof(
     def velocity_noise() -> np.ndarray:
         return white(rng, spec.vel_sigma_mps * scale, n)
 
+    def late_pos(values: np.ndarray) -> np.ndarray:
+        return delayed(values, truth.t_sec, spec.pos_latency_sec)
+
+    def late_vel(values: np.ndarray) -> np.ndarray:
+        return delayed(values, truth.t_sec, spec.vel_latency_sec)
+
     fake = {
-        "pos_n": truth.north_m + off_n + position_noise(),
-        "pos_e": truth.east_m + off_e + position_noise(),
-        "alt_m": truth.alt_m + position_noise() * spec.vertical_factor,
-        "vel_n": truth.vel_n + drift_n + velocity_noise(),
-        "vel_e": truth.vel_e + drift_e + velocity_noise(),
+        "pos_n": late_pos(truth.north_m) + off_n + position_noise(),
+        "pos_e": late_pos(truth.east_m) + off_e + position_noise(),
+        "alt_m": late_pos(truth.alt_m) + position_noise() * spec.vertical_factor,
+        "vel_n": late_vel(truth.vel_n) + drift_n + velocity_noise(),
+        "vel_e": late_vel(truth.vel_e) + drift_e + velocity_noise(),
     }
     blended = {k: (1.0 - weight) * getattr(readings, k) + weight * v for k, v in fake.items()}
     pull = weight * np.hypot(off_n, off_e)

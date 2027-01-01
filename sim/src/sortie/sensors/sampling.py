@@ -60,7 +60,11 @@ def _gnss_spec(rng: np.random.Generator, config: ScenarioConfig) -> GnssSpec:
     receiver = RECEIVER_CLASS_NAMES[int(rng.choice(len(weights), p=weights / weights.sum()))]
     hiccups = rng.random() < config.glitch_prob
     glitch_rate = uniform(rng, config.glitch_per_min) / SECONDS_PER_MINUTE
+    pos_latency = uniform(rng, config.gnss_pos_latency_sec)
     return GnssSpec(
+        pos_latency_sec=pos_latency,
+        vel_latency_sec=pos_latency + uniform(rng, config.gnss_vel_extra_latency_sec),
+        late_frac=uniform(rng, config.late_sat_frac),
         receiver_class=receiver,
         cn0_mean_dbhz=uniform(rng, config.sky_cn0_dbhz),
         hdop_geometry=uniform(rng, config.hdop_geometry),

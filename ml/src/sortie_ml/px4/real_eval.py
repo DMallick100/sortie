@@ -81,8 +81,10 @@ def score_segment(series: np.ndarray, detectors: list[Detector]) -> dict:
     """Evaluated seconds and, per detector, alarm onsets and the share of each predicted class."""
     ends, windows = sliding_windows(series, WINDOW, STREAM_STRIDE)
     predictions = predict_all(detectors, windows)
-    out = {"evaluated_sec": float(len(ends) * STREAM_STRIDE / RATE_HZ), "valid_frac": 1.0}
-    out["valid_frac"] = float(series[:, 0].mean()) if len(series) else 0.0
+    out = {
+        "evaluated_sec": float(len(ends) * STREAM_STRIDE / RATE_HZ),
+        "valid_frac": float(series[:, 0].mean()) if len(series) else 0.0,
+    }
     for name, pred in predictions.items():
         out[name] = {
             "class_frac": (np.bincount(pred, minlength=3) / max(len(pred), 1)).tolist(),
@@ -91,13 +93,18 @@ def score_segment(series: np.ndarray, detectors: list[Detector]) -> dict:
     return out
 
 
+# What a damaged or unusual log can raise while being parsed and mapped; such a log is
+# reported as skipped with its reason rather than aborting the whole evaluation.
+LOG_ERRORS = (MappingError, ValueError, KeyError, IndexError, OSError)
+
+
 def score_log(path: Path, detectors: list[Detector]) -> dict:
     """One log = one flight: its cruise segments pooled."""
     try:
         raws = load_segments(str(path))
-    except MappingError as exc:
-        return {"log": path.stem, "skipped": str(exc)}
-    segments = [score_segment(build_channels(raw), detectors) for raw in raws]
+        segments = [score_segment(build_channels(raw), detectors) for raw in raws]
+    except LOG_ERRORS as exc:
+        return {"log": path.stem, "skipped": f"{type(exc).__name__}: {exc}"}
     hours = sum(s["evaluated_sec"] for s in segments) / 3600.0
     if hours <= 0:
         return {"log": path.stem, "skipped": "no cruise segment long enough"}
@@ -105,6 +112,7 @@ def score_log(path: Path, detectors: list[Detector]) -> dict:
         "log": path.stem,
         "segments": len(segments),
         "hours": hours,
+        "valid_frac": float(np.mean([s["valid_frac"] for s in segments])),
         "alarms": {d.name: sum(s[d.name]["alarms"] for s in segments) for d in detectors},
     }
 

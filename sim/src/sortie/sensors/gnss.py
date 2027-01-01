@@ -18,6 +18,12 @@ Nominal model (assumptions, typical single-band L1 receiver on a small drone):
   the 1/sqrt(C/N0) dependence of code/carrier tracking jitter.
 - A 5 Hz receiver is sampled every other 10 Hz step and interpolated, as the PX4 log mapping
   does with real 5 Hz receivers.
+- Latency: a fix describes where the antenna WAS. Position arrives `pos_latency_sec` late and
+  the Doppler velocity, averaged over the previous epoch, `vel_latency_sec` late. In a turn
+  that makes GNSS disagree with the IMU and air data, and position with velocity (the
+  development logs show 0.2-0.9 m per second of position-vs-velocity disagreement).
+- Acquisition: a share of the sky (`late_frac`) is not tracked yet when the flight starts and
+  comes in during the first minutes, so the satellite count also RISES on a normal flight.
 Jamming (attacks.py) lowers every L1-band satellite's C/N0; spoofing is in gnss_spoof.py and
 normal-flight receiver hiccups in gnss_glitch.py.
 """
@@ -47,6 +53,7 @@ from sortie.sensors.gnss_glitch import GlitchSpec, apply_glitches
 from sortie.sensors.gnss_spoof import apply_spoof, plan_capture, spoof_weight
 from sortie.sensors.noise import (
     POS_ERROR_SMOOTH_SAMPLES,
+    delayed,
     gauss_markov,
     gauss_markov_multi,
     moving_average,
@@ -58,6 +65,8 @@ NO_FIX_HDOP = 25.0  # reported when there is no fix, so the channel stays finite
 MAX_NOISE_SCALE = 30.0
 GNSS_RATES_HZ: tuple[float, ...] = (5.0, SENSOR_RATE_HZ)
 FLICKER_TOGGLES_PER_DWELL = 3
+MAX_LATE_FRAC = 0.4
+MIN_SATS_AT_START = 5
 
 
 @dataclass(frozen=True)
@@ -82,6 +91,10 @@ class GnssSpec:
     flicker_frac: float = 0.1  # share of satellites that keep dropping in and out
     flicker_dwell_sec: float = 8.0
     rate_hz: float = SENSOR_RATE_HZ
+    pos_latency_sec: float = 0.0
+    vel_latency_sec: float = 0.0
+    late_frac: float = 0.0  # share of satellites acquired only after the flight starts
+    late_window_sec: float = 240.0
     glitch: GlitchSpec = field(default_factory=GlitchSpec)
 
     def __post_init__(self) -> None:
@@ -94,6 +107,10 @@ class GnssSpec:
             raise ValueError(f"rate_hz must be one of {GNSS_RATES_HZ}")
         if self.hdop_geometry <= 0 or self.hdop_step < 0 or self.flicker_dwell_sec <= 0:
             raise ValueError("hdop_geometry and flicker_dwell_sec > 0, hdop_step >= 0")
+        if min(self.pos_latency_sec, self.vel_latency_sec) < 0 or self.late_window_sec <= 0:
+            raise ValueError("latencies must be >= 0 and late_window_sec > 0")
+        if not 0 <= self.late_frac <= MAX_LATE_FRAC:
+            raise ValueError(f"late_frac must be within 0-{MAX_LATE_FRAC}")
 
 
 @dataclass(frozen=True, eq=False)
@@ -126,7 +143,11 @@ def simulate_gnss(
 ) -> GnssReadings:
     sky = sample_sky(rng, spec.receiver_class, spec.cn0_mean_dbhz, spec.cn0_limits_dbhz)
     nominal = _nominal_cn0(truth.n, sky, spec, rng)
-    blocked = _masking(truth.n, sky.count, spec, rng) | _flicker(truth.n, sky.count, spec, rng)
+    blocked = (
+        _masking(truth.n, sky.count, spec, rng)
+        | _flicker(truth.n, sky.count, spec, rng)
+        | _not_yet_acquired(truth.t_sec, sky.count, spec, rng)
+    )
     cn0 = _jammed_cn0(nominal, sky, truth, jammer)
     degradation = (nominal - cn0).mean(axis=1)
     tracked = (cn0 >= spec.track_threshold_dbhz) & ~blocked
@@ -176,6 +197,18 @@ def _flicker(n: int, sats: int, spec: GnssSpec, rng: np.random.Generator) -> np.
         edges = np.cumsum(rng.exponential(spec.flicker_dwell_sec, toggles))
         out[:, sat] = np.searchsorted(edges, t) % 2 == 1
     return out
+
+
+def _not_yet_acquired(
+    t_sec: np.ndarray, sats: int, spec: GnssSpec, rng: np.random.Generator
+) -> np.ndarray:
+    """[n, sats] True until a late satellite is acquired (at least MIN_SATS_AT_START start on)."""
+    late = min(int(rng.binomial(sats, spec.late_frac)), max(sats - MIN_SATS_AT_START, 0))
+    waiting = np.zeros((len(t_sec), sats), dtype=bool)
+    chosen = rng.choice(sats, late, replace=False)
+    acquired_at = rng.uniform(0.0, spec.late_window_sec, late)
+    waiting[:, chosen] = np.asarray(t_sec)[:, None] < acquired_at[None, :]
+    return waiting
 
 
 def _jammed_cn0(
@@ -238,6 +271,12 @@ def _measured(
             moving_average(corr, POS_ERROR_SMOOTH_SAMPLES) + white(rng, spec.pos_white_sigma_m, n)
         ) * error_scale
 
+    def late_pos(values: np.ndarray) -> np.ndarray:
+        return delayed(values, truth.t_sec, spec.pos_latency_sec)
+
+    def late_vel(values: np.ndarray) -> np.ndarray:
+        return delayed(values, truth.t_sec, spec.vel_latency_sec)
+
     return GnssReadings(
         fix=fix,
         num_sats=num.astype(float),
@@ -245,11 +284,11 @@ def _measured(
         cn0_std=cn0_std,
         cn0_gap=_constellation_gap(cn0, tracked, sky),
         hdop=_reported_hdop(num, fix, spec),
-        pos_n=truth.north_m + pos_error(),
-        pos_e=truth.east_m + pos_error(),
-        alt_m=truth.alt_m + pos_error() * spec.vertical_factor,
-        vel_n=truth.vel_n + white(rng, spec.vel_sigma_mps, n) * error_scale,
-        vel_e=truth.vel_e + white(rng, spec.vel_sigma_mps, n) * error_scale,
+        pos_n=late_pos(truth.north_m) + pos_error(),
+        pos_e=late_pos(truth.east_m) + pos_error(),
+        alt_m=late_pos(truth.alt_m) + pos_error() * spec.vertical_factor,
+        vel_n=late_vel(truth.vel_n) + white(rng, spec.vel_sigma_mps, n) * error_scale,
+        vel_e=late_vel(truth.vel_e) + white(rng, spec.vel_sigma_mps, n) * error_scale,
         jam_degradation_db=np.zeros(n),
         spoofed=np.zeros(n, dtype=bool),
         spoof_weight=np.zeros(n),

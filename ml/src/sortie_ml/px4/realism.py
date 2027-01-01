@@ -19,7 +19,8 @@ from sortie.sensors.channels import CHANNELS, build_channels
 from sortie.sensors.realism import MIN_SAMPLES, flight_stats, summarize
 from sortie.sensors.scenario import NORMAL
 
-from sortie_ml.px4.ulog_map import MappingError, load_segments
+from sortie_ml.px4.real_eval import LOG_ERRORS
+from sortie_ml.px4.ulog_map import load_segments
 
 MAX_SIM_FLIGHTS = 400
 
@@ -29,8 +30,8 @@ def real_stats(log_dir: Path) -> list[dict]:
     for path in sorted(log_dir.glob("*.ulg")):
         try:
             segments = load_segments(str(path))
-        except MappingError:
-            continue
+        except LOG_ERRORS:
+            continue  # real_eval reports why a log is unusable; here it just has no statistics
         for i, raw in enumerate(segments):
             try:
                 stats = flight_stats(build_channels(raw), CHANNELS)

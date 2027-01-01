@@ -86,6 +86,15 @@ def test_real_eval_cli_scores_every_seed_on_a_log_folder(results, fake_ulog, tmp
         real_eval.seed_dirs(tmp_path)
 
 
+def test_a_log_that_cannot_be_mapped_is_skipped_with_its_reason(monkeypatch, tmp_path):
+    def broken(*_args, **_kwargs):
+        raise IndexError("empty topic")
+
+    monkeypatch.setattr(ulog_map, "ULog", broken)
+    entry = real_eval.score_log(tmp_path / "bad.ulg", [])
+    assert entry == {"log": "bad", "skipped": "IndexError: empty topic"}
+
+
 def test_realism_cli_compares_logs_with_a_sim_dataset(tiny_dirs, fake_ulog, tmp_path):
     logs = tmp_path / "logs"
     logs.mkdir()

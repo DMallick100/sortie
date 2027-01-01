@@ -92,3 +92,13 @@ def moving_average(values: np.ndarray, samples: int) -> np.ndarray:
     kernel = np.ones(min(samples, max(len(values), 1)))
     weight = np.convolve(np.ones(len(values)), kernel, mode="same")
     return np.convolve(values, kernel, mode="same") / weight
+
+
+def delayed(values: np.ndarray, t_sec: np.ndarray, latency_sec: float) -> np.ndarray:
+    """`values` as seen `latency_sec` late: out(t) = values(t - latency); the start is held."""
+    if latency_sec < 0:
+        raise ValueError("latency_sec can't be negative")
+    if latency_sec == 0:
+        return np.asarray(values, dtype=float)
+    t = np.asarray(t_sec, dtype=float)
+    return np.interp(t - latency_sec, t, values)

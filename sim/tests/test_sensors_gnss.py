@@ -228,3 +228,27 @@ def test_spec_validation():
     ):
         with pytest.raises(ValueError):
             GnssSpec(**bad)
+
+
+def test_latency_reports_where_the_antenna_was():
+    truth = straight_truth(120.0)  # due east at 15 m/s
+    exact = replace(STEADY, pos_corr_sigma_m=0.0, pos_white_sigma_m=0.0, vel_sigma_mps=0.0)
+    late = simulate_gnss(truth, replace(exact, pos_latency_sec=0.2, vel_latency_sec=0.3), rng(1))
+    assert (truth.east_m - late.pos_e)[50:] == pytest.approx(0.2 * 15.0, abs=1e-3)
+    assert late.vel_e[50:] == pytest.approx(15.0, abs=1e-3)  # constant velocity: no visible lag
+    on_time = simulate_gnss(truth, exact, rng(1))
+    assert on_time.pos_e == pytest.approx(truth.east_m, abs=1e-9)
+    with pytest.raises(ValueError):
+        GnssSpec(pos_latency_sec=-0.1)
+
+
+def test_late_satellites_make_the_count_rise_on_a_normal_flight():
+    truth = straight_truth(300.0)
+    gnss = simulate_gnss(truth, replace(STEADY, late_frac=0.3, late_window_sec=200.0), rng(2))
+    assert gnss.num_sats[0] < gnss.num_sats[-1] == gnss.sats_in_view
+    assert np.all(np.diff(gnss.num_sats) >= 0) and gnss.fix.all()
+    assert label_samples(gnss).max() == NORMAL
+    legacy = replace(STEADY, receiver_class="gps_only", late_frac=0.4)
+    assert simulate_gnss(truth, legacy, rng(3)).num_sats.min() >= 5  # never starts without a fix
+    with pytest.raises(ValueError):
+        GnssSpec(late_frac=0.9)

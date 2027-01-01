@@ -62,6 +62,9 @@ class ScenarioConfig:
     pos_corr_sigma_m: Range = (0.3, 2.0)
     pos_white_sigma_m: Range = (0.005, 0.04)
     gnss_vel_sigma_mps: Range = (0.02, 0.1)
+    gnss_pos_latency_sec: Range = (0.0, 0.2)
+    gnss_vel_extra_latency_sec: Range = (0.0, 0.25)  # velocity is older than position by this
+    late_sat_frac: Range = (0.0, 0.2)  # share of the sky acquired only after the flight starts
     glitch_prob: float = 0.4  # share of flights whose receiver hiccups at all
     glitch_per_min: Range = (0.1, 0.6)
     # IMU

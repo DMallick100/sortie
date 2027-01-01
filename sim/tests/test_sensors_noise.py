@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from sortie.sensors.noise import (
+    delayed,
     frozen_array,
     gauss_markov,
     gauss_markov_multi,
@@ -95,3 +96,13 @@ def test_moving_average_keeps_the_mean_and_removes_jitter():
     assert moving_average(np.full(7, 2.0), 20) == pytest.approx(np.full(7, 2.0))
     with pytest.raises(ValueError):
         moving_average(noisy, 0)
+
+
+def test_delayed_shifts_a_signal_in_time_and_holds_the_start():
+    t = np.arange(0.0, 10.0, 0.1)
+    ramp = 2.0 * t
+    late = delayed(ramp, t, 0.5)
+    assert late[20:] == pytest.approx(ramp[20:] - 1.0) and late[0] == ramp[0]
+    assert np.array_equal(delayed(ramp, t, 0.0), ramp)
+    with pytest.raises(ValueError):
+        delayed(ramp, t, -1.0)
