@@ -11,15 +11,19 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from sortie.sensors.channels import CHANNELS, CN0_CHANNELS
+from sortie.sensors.channels import CHANNELS, CN0_CHANNELS, DIAGNOSTIC_CHANNELS
 
 SPLIT_FRACTIONS = {"train": 0.7, "val": 0.15, "test": 0.15}
 # Training/scoring skip windows that straddle a transition: an attack label with under 20 % of
 # the window under attack, or a normal label with any attack sample in it.
 MIN_ATTACK_FRAC = 0.2
+# Model inputs never include the absolute satellite count or HDOP (DIAGNOSTIC_CHANNELS): those
+# identify the receiver class, and the ratio channels carry what matters about them.
+MODEL_CHANNELS: tuple[str, ...] = tuple(c for c in CHANNELS if c not in DIAGNOSTIC_CHANNELS)
 CHANNEL_SETS: dict[str, tuple[str, ...]] = {
-    "full": CHANNELS,
-    "px4": tuple(c for c in CHANNELS if c not in CN0_CHANNELS),  # what a stock PX4 log has
+    "full": MODEL_CHANNELS,
+    # what a stock PX4 log has: no per-satellite C/N0
+    "px4": tuple(c for c in MODEL_CHANNELS if c not in CN0_CHANNELS),
 }
 
 

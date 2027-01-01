@@ -57,7 +57,9 @@ def parameter_count(model: nn.Module) -> int:
     return sum(p.numel() for p in model.parameters())
 
 
-def build_model(train_windows: np.ndarray, n_classes: int) -> WindowCNN:
+def build_model(train_windows: np.ndarray, n_classes: int, seed: int = 0) -> WindowCNN:
+    """A freshly initialised model; `seed` fixes the initial weights."""
+    torch.manual_seed(seed)
     flat = train_windows.reshape(-1, train_windows.shape[-1])
     return WindowCNN(train_windows.shape[-1], n_classes, flat.mean(axis=0), flat.std(axis=0))
 

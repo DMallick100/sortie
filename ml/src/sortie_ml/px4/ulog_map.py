@@ -8,6 +8,8 @@ Topic mapping (and what is lost):
 - sensor_gps / vehicle_gps_position -> fix (fix_type >= 3), satellites_used, hdop, position,
   velocity, interpolated from 5-10 Hz onto the 10 Hz grid. LOSSY: no per-satellite C/N0 in a
   stock log, so the C/N0 channels are zero and only the "px4" models (no C/N0) apply.
+  Receiver garbage (HDOP 99.99, latitude 0, ...) is passed through untouched: build_channels
+  decides validity, the same way for real and simulated receivers.
 - vehicle_air_data.baro_alt_meter -> barometric altitude.
 - airspeed_validated.true_airspeed_m_s (or airspeed.true_airspeed_m_s) -> airspeed.
 Only cruising segments are kept (airspeed >= 10 m/s for at least 60 s), because Sortie's sim
@@ -95,6 +97,7 @@ def _segment(topics: dict, gps: dict, air: dict, grid: np.ndarray) -> RawSensors
         num_sats=_hold(gps, "satellites_used", grid),
         cn0_mean=np.zeros(len(grid)),
         cn0_std=np.zeros(len(grid)),
+        cn0_gap=np.zeros(len(grid)),
         hdop=_hold(gps, "hdop", grid),
         pos_n=north,
         pos_e=east,
