@@ -24,7 +24,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from sortie.sensors.attacks import Spoofer, spoof_offset
+from sortie.sensors.attacks import SPOOF_ALERT_LIMIT_M, Spoofer, spoof_offset
 from sortie.sensors.constellations import GPS, Sky
 from sortie.sensors.noise import (
     POS_ERROR_SMOOTH_SAMPLES,
@@ -84,7 +84,11 @@ def apply_spoof(
     weight: np.ndarray,
     rng: np.random.Generator,
 ):
-    """Blend the authentic solution with the counterfeit one (see module docstring)."""
+    """Blend the authentic solution with the counterfeit one (see module docstring).
+
+    `spoofed` (the label) turns on once the pull on the position, weight * offset, passes
+    SPOOF_ALERT_LIMIT_M; `spoof_weight` > 0 marks every captured sample.
+    """
     n = truth.n
     off_n, off_e, drift_n, drift_e = spoof_offset(spoofer, truth.t_sec)
     scale = spoofer.noise_scale
@@ -107,4 +111,11 @@ def apply_spoof(
         "vel_e": truth.vel_e + drift_e + velocity_noise(),
     }
     blended = {k: (1.0 - weight) * getattr(readings, k) + weight * v for k, v in fake.items()}
-    return replace(readings, **blended, spoofed=weight > 0, spoof_weight=weight)
+    pull = weight * np.hypot(off_n, off_e)
+    return replace(
+        readings,
+        **blended,
+        spoofed=pull >= SPOOF_ALERT_LIMIT_M,
+        spoof_weight=weight,
+        spoof_pull_m=pull,
+    )

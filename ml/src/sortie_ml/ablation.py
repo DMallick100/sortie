@@ -5,7 +5,8 @@
 
 Each variant is a dataset generated with one `abl_*` preset (sortie.sensors.scenario). For
 every variant and seed this fits the gradient-boosting detector without C/N0 (`gbm_px4`: the
-cheapest model that runs on real logs, seconds to train), then scores every model on the same
+cheapest model that runs on real logs, seconds to train), calibrates its alarm threshold on
+the variant's own validation flights, then scores every model on the same
 real logs (false alarms per flight-hour) and the same OOD dataset. The channel builder,
 including validity masking and ratio scaling, is identical for all variants; only the training
 world differs.
@@ -22,6 +23,7 @@ import numpy as np
 
 from sortie_ml.aggregate import PERSISTENCE, detection_summary, false_alarm_summary
 from sortie_ml.baseline import train_baselines
+from sortie_ml.calibration import calibrate
 from sortie_ml.data import Dataset, gather, load_dataset, select_windows, split_missions
 from sortie_ml.evaluation import Detector, evaluate_streaming, feature_detector
 from sortie_ml.px4.real_eval import score_log
@@ -31,16 +33,17 @@ CLASS_KEYS = {"jammed": 1, "spoofed": 2}
 
 
 def fit_variant(name: str, data: Dataset, seeds: list[int], max_train: int) -> list[Detector]:
-    """One gbm_px4 per seed, trained on the variant's train missions."""
-    train_flights = split_missions(data.flight_meta["mission_id"], SPLIT_SEED)["train"]
+    """One gbm_px4 per seed: trained on the variant's train missions, threshold calibrated on
+    the variant's own validation missions (the same false-alarm budget for every variant)."""
+    splits = split_missions(data.flight_meta["mission_id"], SPLIT_SEED)
     full = tuple(data.meta["channels"])
     detectors = []
     for seed in seeds:
-        ids = select_windows(data, train_flights, max_train, seed)
+        ids = select_windows(data, splits["train"], max_train, seed)
         labels = data.win_label[ids].astype(np.int64)
         gbm, _ = train_baselines(gather(data, ids, full), labels, use_cn0=False, seed=seed)
         detectors.append(feature_detector(f"{name}/seed_{seed}", gbm))
-    return detectors
+    return calibrate(data, splits["val"], detectors)[0]
 
 
 def ood_summary(ood: Dataset, detectors: list[Detector], variants: list[str], seeds) -> dict:

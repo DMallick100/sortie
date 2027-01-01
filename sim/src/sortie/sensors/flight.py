@@ -30,6 +30,7 @@ from sortie.sensors.scenario import (
     JAMMED,
     NORMAL,
     SPOOFED,
+    UNDETERMINED,
     ScenarioConfig,
     sample_class,
     sample_wind,
@@ -49,7 +50,7 @@ class FlightMeta:
     mission_id: int
     flight_id: int
     attack_class: int  # what the flight was set up with (the labels say when it shows)
-    onset_sec: float  # first labelled attack sample, NaN if the attack never shows
+    onset_sec: float  # first sample labelled jammed/spoofed, NaN if the attack never shows
     duration_sec: float
     speed_mps: float
     wind_mps: float
@@ -62,7 +63,8 @@ class FlightMeta:
     spoof_drift_mps: float = math.nan
     spoof_ramp_sec: float = math.nan
     spoof_scope: int = NO_SCOPE  # index into attacks.SPOOF_SCOPES
-    spoof_weight: float = math.nan  # mean share of counterfeit satellites while spoofed
+    spoof_capture_sec: float = math.nan  # when the spoofer took its satellites (before onset)
+    spoof_weight: float = math.nan  # mean share of counterfeit satellites while captured
     spoof_cn0_offset_db: float = math.nan
 
 
@@ -156,13 +158,19 @@ def _raw_sensors(gnss: GnssReadings, imu: ImuReadings, air: AirDataReadings) -> 
 
 
 def label_samples(gnss: GnssReadings) -> np.ndarray:
-    """Spoofed while the spoofer holds satellites; jammed while interference costs >= 3 dB."""
+    """Per-sample class.
+
+    SPOOFED once the spoofer has pulled the position past the alert limit, UNDETERMINED while
+    it holds satellites but has not (yet), JAMMED while interference costs >= 3 dB of C/N0.
+    """
     jammed = gnss.jam_degradation_db >= JAM_LABEL_DB
-    return np.where(gnss.spoofed, SPOOFED, np.where(jammed, JAMMED, NORMAL)).astype(np.int8)
+    labels = np.where(jammed, JAMMED, NORMAL)
+    labels = np.where(gnss.spoof_weight > 0, UNDETERMINED, labels)
+    return np.where(gnss.spoofed, SPOOFED, labels).astype(np.int8)
 
 
 def _first_attack_sec(truth: TruthTrack, labels: np.ndarray) -> float:
-    hits = np.flatnonzero(labels != NORMAL)
+    hits = np.flatnonzero(labels > NORMAL)
     return float(truth.t_sec[hits[0]]) if len(hits) else NO_ONSET
 
 
@@ -173,8 +181,9 @@ def _attack_meta(
         closest = np.hypot(truth.north_m - jammer.north_m, truth.east_m - jammer.east_m).min()
         return {"jam_eirp_dbw": jammer.eirp_dbw, "jam_standoff_m": float(closest)}
     if spoofer is not None:
-        held = gnss.spoof_weight[gnss.spoofed]
+        held = gnss.spoof_weight[gnss.spoof_weight > 0]
         return {
+            "spoof_capture_sec": spoofer.on_sec,
             "spoof_drift_mps": spoofer.drift_mps,
             "spoof_ramp_sec": spoofer.ramp_sec,
             "spoof_scope": SPOOF_SCOPES.index(spoofer.scope),

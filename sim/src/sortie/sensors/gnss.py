@@ -110,8 +110,9 @@ class GnssReadings:
     vel_n: np.ndarray
     vel_e: np.ndarray
     jam_degradation_db: np.ndarray  # truth for labelling, not a receiver output
-    spoofed: np.ndarray  # bool, truth for labelling
+    spoofed: np.ndarray  # bool, truth for labelling: pulled past the alert limit
     spoof_weight: np.ndarray  # truth: share of tracked satellites that are counterfeit
+    spoof_pull_m: np.ndarray  # truth: how far the spoofer has moved the reported position
     glitch: np.ndarray  # bool, truth: a normal-flight receiver hiccup
     sats_in_view: int
 
@@ -252,6 +253,7 @@ def _measured(
         jam_degradation_db=np.zeros(n),
         spoofed=np.zeros(n, dtype=bool),
         spoof_weight=np.zeros(n),
+        spoof_pull_m=np.zeros(n),
         glitch=np.zeros(n, dtype=bool),
         sats_in_view=sky.count,
     )

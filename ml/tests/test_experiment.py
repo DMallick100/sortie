@@ -17,7 +17,10 @@ def test_experiment_writes_per_seed_results_summary_and_plots(tiny_dirs, tmp_pat
     assert main(argv) == 0
     metrics = json.loads((out / "seed_1" / "metrics.json").read_text())
     names = set(metrics["in_distribution_test"]["windows"])
-    assert names == {f"{m}_{s}" for m in ("gbm", "logreg", "cnn") for s in ("full", "px4")}
+    base = {f"{m}_{s}" for m in ("gbm", "logreg", "cnn") for s in ("full", "px4")}
+    assert names == base | {f"{n}@argmax" for n in base}
+    assert set(metrics["thresholds"]) == base
+    assert all(0.0 <= t["threshold"] <= 1.0 for t in metrics["thresholds"].values())
     stream = metrics["ood"]["streaming"]["cnn_full"]["persistence_3"]
     assert {"false_alarms", "latency"} <= set(stream)
     assert metrics["training"]["full"]["cnn_parameters"] < 100_000
@@ -34,6 +37,8 @@ def test_experiment_writes_per_seed_results_summary_and_plots(tiny_dirs, tmp_pat
     rate = cell["false_alarms_per_hour"]
     assert rate["ci_low"] <= rate["mean"] <= rate["ci_high"] or rate["std"] >= 0
     assert set(cell["spoof_detected_by_scope"]) == {"gps", "all"}
+    assert summary["thresholds"]["gbm_px4"]["threshold"]["n"] == 2
+    assert "cnn_px4@argmax" in summary["in_distribution_test"]
     seed_metrics = str(out / "seed_0" / "metrics.json")
     assert plots_main(["--metrics", seed_metrics, "--out", str(tmp_path / "png")]) == 0
     assert (tmp_path / "png" / "latency.png").stat().st_size < 300_000
@@ -47,3 +52,5 @@ def test_bad_arguments_are_rejected(tmp_path):
         parse_args([*base, "--epochs", "0"])
     with pytest.raises(SystemExit):
         parse_args([*base, "--seeds", "1", "1"])
+    with pytest.raises(SystemExit):
+        parse_args([*base, "--target-fa", "0"])

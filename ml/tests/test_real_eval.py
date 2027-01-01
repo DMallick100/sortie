@@ -39,7 +39,7 @@ def fake_ulog(monkeypatch):
 def test_segment_scoring_counts_alarm_onsets():
     series = np.zeros((1000, len(CHANNELS)), np.float32)
     series[:, CHANNELS.index("gnss_valid")] = 1.0
-    always = Detector("seed_0/gbm_px4", lambda w, _f: np.full(len(w), 2))
+    always = Detector("seed_0/gbm_px4", lambda w, _f: np.tile([0.0, 0.1, 0.9], (len(w), 1)))
     scored = real_eval.score_segment(series, [always])
     assert scored["seed_0/gbm_px4"]["alarms"] == 1 and scored["valid_frac"] == 1.0
     assert scored["seed_0/gbm_px4"]["class_frac"][2] == 1
@@ -47,7 +47,12 @@ def test_segment_scoring_counts_alarm_onsets():
 
 def test_summary_bootstraps_over_logs_and_averages_seeds():
     def log(name: str, hours: float, alarms: tuple[int, int]) -> dict:
-        per = {f"seed_{s}/{kind}_px4": alarms[s] for s in (0, 1) for kind in real_eval.MODEL_KINDS}
+        per = {
+            f"seed_{s}/{kind}_px4{rule}": alarms[s]
+            for s in (0, 1)
+            for kind in real_eval.MODEL_KINDS
+            for rule in ("", "@argmax")
+        }
         return {"log": name, "segments": 1, "hours": hours, "alarms": per}
 
     logs = [log("a", 0.1, (2, 0)), log("b", 0.1, (0, 0)), {"log": "c", "skipped": "no airspeed"}]
@@ -69,8 +74,12 @@ def test_real_eval_cli_scores_every_seed_on_a_log_folder(results, fake_ulog, tmp
     result = json.loads(out.read_text())
     assert result["summary"]["seeds"] == 2 and result["summary"]["logs"] == 1
     assert set(result["logs"][0]["alarms"]) == {
-        f"seed_{s}/{k}_px4" for s in (0, 1) for k in real_eval.MODEL_KINDS
+        f"seed_{s}/{k}_px4{rule}"
+        for s in (0, 1)
+        for k in real_eval.MODEL_KINDS
+        for rule in ("", "@argmax")
     }
+    assert {"gbm_px4", "gbm_px4@argmax"} <= set(result["summary"])
     with pytest.raises(SystemExit):
         real_eval.main(["--logs", str(tmp_path / "none"), "--models", str(results), "--out", "x"])
     with pytest.raises(FileNotFoundError):
@@ -116,6 +125,8 @@ def test_attack_score_is_deterministic_and_sees_a_blatant_spoofer(results):
     assert first == score_spoofer(model, "px4", truth, suite, spoofer, seed=1)
     assert first.position_error_m > 50.0 and 0.0 <= first.max_p_spoofed <= 1.0
     assert first.detected == (first.latency_sec is not None)
+    strict = score_spoofer(model, "px4", truth, suite, spoofer, seed=1, threshold=1.0)
+    assert not strict.detected and strict.max_p_spoofed == first.max_p_spoofed
     still = score_spoofer(model, "px4", truth, suite, Spoofer(30.0, 0.0, 0.0, 5.0), seed=1)
     assert still.position_error_m < 20.0
     ends, probs = window_probabilities(model, np.zeros((250, len(CHANNELS)), np.float32), "px4")

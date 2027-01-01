@@ -16,6 +16,8 @@ def _windows_by_label() -> dict[int, np.ndarray]:
     for flight in FLIGHTS:
         ends, labels, _ = window_index(flight.labels)
         for end, label in zip(ends, labels, strict=True):
+            if label < NORMAL:
+                continue  # undetermined: a spoofer below the alert limit
             groups[int(label)].append(flight.series[end - 99 : end + 1])
     return {k: np.stack(v) for k, v in groups.items() if v}
 

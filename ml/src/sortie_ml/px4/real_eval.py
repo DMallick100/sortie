@@ -4,7 +4,8 @@
 
 RESULTS_DIR is an experiment output with one seed_<s>/ folder per training seed. There is no
 labelled real jamming here: every real flight is assumed normal, so the only thing this can
-measure is how often the detectors cry wolf on real sensor data. Per detector it reports
+measure is how often the detectors cry wolf on real sensor data. Per detector, at its
+calibrated threshold and at plain argmax ("<name>@argmax"), it reports
 false alarms per flight-hour as mean +/- std over seeds, with a bootstrap 95 % confidence
 interval over LOGS (one log = one flight; its cruise segments are pooled).
 """
@@ -15,6 +16,7 @@ import argparse
 import json
 import pickle
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +28,7 @@ from sortie_ml.aggregate import PERSISTENCE, false_alarm_summary
 from sortie_ml.cnn import WindowCNN
 from sortie_ml.data import CHANNEL_SETS, sliding_windows
 from sortie_ml.evaluation import Detector, cnn_detector, feature_detector, predict_all
+from sortie_ml.experiment import ARGMAX_SUFFIX
 from sortie_ml.metrics import STREAM_STRIDE, alarm_onsets, alarm_track
 from sortie_ml.px4.ulog_map import MappingError, load_segments
 
@@ -47,7 +50,12 @@ def seed_dirs(models_dir: Path) -> list[Path]:
 
 
 def load_detectors(seed_dir: Path) -> list[Detector]:
-    """The three px4 detectors of one seed, named '<seed dir>/<kind>_px4'."""
+    """The three px4 detectors of one seed at both decision rules.
+
+    '<seed dir>/<kind>_px4' uses the threshold calibrated on simulated validation flights
+    (read from the seed's metrics.json); '<seed dir>/<kind>_px4@argmax' is the plain argmax.
+    """
+    thresholds = json.loads((seed_dir / "metrics.json").read_text())["thresholds"]
     channels = CHANNEL_SETS[SET_NAME]
     state = torch.load(seed_dir / f"cnn_{SET_NAME}.pt", map_location="cpu", weights_only=True)
     zeros = np.zeros(len(channels))
@@ -55,12 +63,18 @@ def load_detectors(seed_dir: Path) -> list[Detector]:
     model.load_state_dict(state)
     # Our own artifact, written by sortie_ml.experiment; never unpickle files from elsewhere.
     gbm, logreg = pickle.loads((seed_dir / f"baselines_{SET_NAME}.pkl").read_bytes())
-    prefix = f"{seed_dir.name}/"
-    return [
-        feature_detector(f"{prefix}gbm_{SET_NAME}", gbm),
-        feature_detector(f"{prefix}logreg_{SET_NAME}", logreg),
-        cnn_detector(f"{prefix}cnn_{SET_NAME}", model, channels),
+    plain = [
+        feature_detector(f"gbm_{SET_NAME}", gbm),
+        feature_detector(f"logreg_{SET_NAME}", logreg),
+        cnn_detector(f"cnn_{SET_NAME}", model, channels),
     ]
+    prefix = f"{seed_dir.name}/"
+    calibrated = [
+        replace(d, name=f"{prefix}{d.name}", threshold=thresholds[d.name]["threshold"])
+        for d in plain
+    ]
+    argmax = [replace(d, name=f"{prefix}{d.name}{ARGMAX_SUFFIX}") for d in plain]
+    return [*calibrated, *argmax]
 
 
 def score_segment(series: np.ndarray, detectors: list[Detector]) -> dict:
@@ -102,8 +116,8 @@ def summarize(logs: list[dict], seeds: list[str]) -> dict:
         raise ValueError("no log produced a usable cruise segment")
     hours = np.array([entry["hours"] for entry in flown])
     summary = {"logs": len(flown), "flight_hours": float(hours.sum()), "seeds": len(seeds)}
-    for kind in MODEL_KINDS:
-        name = f"{kind}_{SET_NAME}"
+    names = [f"{kind}_{SET_NAME}{rule}" for rule in ("", ARGMAX_SUFFIX) for kind in MODEL_KINDS]
+    for name in names:
         alarms = np.array([[entry["alarms"][f"{s}/{name}"] for entry in flown] for s in seeds])
         summary[name] = {
             **false_alarm_summary(alarms, hours),

@@ -51,6 +51,13 @@ MIN_RANGE_M = 1.0
 # signal-to-noise ratio); weaker interference is labelled normal because it is not detectable.
 JAM_LABEL_DB = 3.0
 SPOOF_SCOPES: tuple[str, ...] = ("gps", "all")
+# A sample counts as "spoofed" once the counterfeit signals have pulled the reported position
+# this far from where an honest receiver would put it. It is the spoofing twin of JAM_LABEL_DB
+# and the idea of a horizontal alert limit in GNSS integrity monitoring: a fault matters, and
+# the time-to-alert clock starts, when the position error passes the limit. 10 m is about five
+# times a normal horizontal fix error (assumption). A weak attack that never gets there (a slow
+# GPS-only spoof against a 40-satellite receiver) is not labelled an attack at all.
+SPOOF_ALERT_LIMIT_M = 10.0
 
 
 @dataclass(frozen=True)

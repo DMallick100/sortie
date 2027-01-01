@@ -15,7 +15,8 @@ from sortie.sensors.channels import CHANNELS, CN0_CHANNELS, DIAGNOSTIC_CHANNELS
 
 SPLIT_FRACTIONS = {"train": 0.7, "val": 0.15, "test": 0.15}
 # Training/scoring skip windows that straddle a transition: an attack label with under 20 % of
-# the window under attack, or a normal label with any attack sample in it.
+# the window under attack, a normal label with any attack sample in it, or an undetermined
+# label (a spoofer present that has not yet pulled the position past the alert limit).
 MIN_ATTACK_FRAC = 0.2
 # Model inputs never include the absolute satellite count or HDOP (DIAGNOSTIC_CHANNELS): those
 # identify the receiver class, and the ratio channels carry what matters about them.
@@ -91,7 +92,7 @@ def split_missions(mission_ids: np.ndarray, seed: int) -> dict[str, np.ndarray]:
 
 def clean_window_mask(labels: np.ndarray, attack_frac: np.ndarray) -> np.ndarray:
     """True for windows that are clearly one class (see MIN_ATTACK_FRAC)."""
-    attack_ok = (labels != 0) & (attack_frac >= MIN_ATTACK_FRAC)
+    attack_ok = (labels > 0) & (attack_frac >= MIN_ATTACK_FRAC)
     normal_ok = (labels == 0) & (attack_frac == 0)
     return attack_ok | normal_ok
 

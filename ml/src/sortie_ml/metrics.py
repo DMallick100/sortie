@@ -68,6 +68,23 @@ def alarm_track(predictions: np.ndarray, persistence: int) -> np.ndarray:
     return alarms
 
 
+def count_alarm_onsets(calls: np.ndarray, persistence: int) -> int:
+    """alarm_onsets(alarm_track(calls, persistence)) without the Python loop.
+
+    An alarm is up at evaluation k when calls[k-persistence+1 .. k] are the same attack class.
+    Used where the count is needed thousands of times (threshold calibration).
+    """
+    if persistence < 1:
+        raise ValueError("persistence must be >= 1")
+    calls = np.asarray(calls)
+    if len(calls) < persistence:
+        return 0
+    up = calls[persistence - 1 :] != NORMAL
+    for back in range(1, persistence):
+        up &= calls[persistence - 1 - back : len(calls) - back] == calls[persistence - 1 :]
+    return int(up[0]) + int(np.sum(up[1:] & ~up[:-1]))
+
+
 def alarm_onsets(alarms: np.ndarray) -> int:
     on = alarms != NORMAL
     return int(on[0]) + int(np.sum(on[1:] & ~on[:-1])) if len(on) else 0

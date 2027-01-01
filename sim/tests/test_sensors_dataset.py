@@ -23,6 +23,13 @@ def test_window_index_ends_labels_and_attack_fraction():
     assert frac.tolist() == pytest.approx([0.0, 0.0, 0.5])
 
 
+def test_undetermined_samples_count_as_attacker_present_but_keep_their_own_label():
+    labels = np.array([0] * 100 + [-1] * 50 + [2] * 50, dtype=np.int8)
+    ends, window_labels, frac = window_index(labels, window=100, stride=50)
+    assert list(window_labels) == [0, -1, 2]
+    assert frac.tolist() == pytest.approx([0.0, 0.5, 1.0])
+
+
 def test_window_index_validates():
     with pytest.raises(ValueError):
         window_index(np.zeros(10, dtype=np.int8), window=0)
@@ -67,6 +74,7 @@ def test_cli_writes_consistent_files(tmp_path, capsys):
         start = flights["offsets"][f]
         assert end < flights["offsets"][f + 1] - start
         assert flights["labels"][start + end] == label
+    assert sum(meta["windows_per_class"]) + meta["undetermined_windows"] == len(windows["label"])
     assert '"flights": 4' in capsys.readouterr().out
 
 

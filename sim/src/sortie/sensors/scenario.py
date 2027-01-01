@@ -25,6 +25,10 @@ from sortie.sensors.constellations import RECEIVER_CLASS_NAMES
 
 NORMAL, JAMMED, SPOOFED = 0, 1, 2
 CLASS_NAMES: tuple[str, ...] = ("normal", "jammed", "spoofed")
+# A sample label outside the three classes: a spoofer holds satellites but has not yet pulled
+# the reported position past the alert limit (attacks.SPOOF_ALERT_LIMIT_M). Such samples are
+# neither "normal" nor yet an attack worth an alarm, so training and window scoring skip them.
+UNDETERMINED = -1
 Range = tuple[float, float]
 WEIGHT_FIELDS: tuple[str, ...] = ("class_weights", "receiver_weights")
 PROBABILITY_FIELDS: tuple[str, ...] = (

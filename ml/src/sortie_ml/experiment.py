@@ -7,6 +7,10 @@ carry) it fits gradient boosting and logistic regression on hand features and th
 the raw window, on the TRAIN missions of IN_DIR. It then scores the TEST missions of IN_DIR and
 every flight of OOD_DIR (a separately generated, shifted world the models never saw).
 
+Every detector is reported at two decision rules: calibrated (an alarm threshold chosen on the
+VALIDATION missions for a budget of --target-fa false alarms per flight-hour; calibration.py)
+under its plain name, and the milestone-1 rule (most likely class) as "<name>@argmax".
+
 A seed changes the training-window sample, the model initialisation and the batch order. The
 mission split (--split-seed) is the same for every seed, so all seeds share one test set.
 Output: RESULTS_DIR/seed_<s>/ (metrics.json, per_flight_*.npz, fitted models) and
@@ -20,6 +24,7 @@ import json
 import pickle
 import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -28,6 +33,7 @@ from sortie.sensors.scenario import CLASS_NAMES
 
 from sortie_ml.aggregate import summarize_seeds
 from sortie_ml.baseline import train_baselines
+from sortie_ml.calibration import TARGET_FALSE_ALARMS_PER_HOUR, calibrate
 from sortie_ml.cnn import TrainConfig, build_model, parameter_count, train
 from sortie_ml.data import (
     CHANNEL_SETS,
@@ -45,8 +51,10 @@ from sortie_ml.evaluation import (
     feature_detector,
 )
 from sortie_ml.metrics import macro_f1
+from sortie_ml.uncertainty import mean_std
 
 MAX_VAL_WINDOWS = 60_000
+ARGMAX_SUFFIX = "@argmax"
 
 
 def fit_channel_set(
@@ -118,6 +126,15 @@ def score(
     return report, per_flight
 
 
+def with_both_rules(
+    data: Dataset, val_flights: np.ndarray, detectors: list[Detector], target: float
+) -> tuple[list[Detector], dict]:
+    """Each detector calibrated on validation flights, plus its argmax twin "<name>@argmax"."""
+    calibrated, info = calibrate(data, val_flights, detectors, target)
+    twins = [replace(d, name=f"{d.name}{ARGMAX_SUFFIX}") for d in detectors]
+    return [*calibrated, *twins], info
+
+
 def run_seed(
     data: Dataset, ood: Dataset, splits: dict, args: argparse.Namespace, seed: int
 ) -> tuple[dict, dict[str, dict[str, np.ndarray]]]:
@@ -132,11 +149,15 @@ def run_seed(
         training[set_name] = info
         brief = {k: v for k, v in info.items() if k != "cnn_history"}
         print(f"[seed {seed}] [{set_name}] trained: {json.dumps(brief)}", flush=True)
+    detectors, thresholds = with_both_rules(data, splits["val"], detectors, args.target_fa)
+    print(f"[seed {seed}] thresholds: {json.dumps(thresholds)}", flush=True)
     in_report, in_flights = score(data, splits["test"], detectors)
     ood_report, ood_flights = score(ood, np.arange(ood.n_flights), detectors)
     metrics = {
         "seed": seed,
         "training": training,
+        "target_false_alarms_per_hour": args.target_fa,
+        "thresholds": thresholds,
         "in_distribution_test": in_report,
         "ood": ood_report,
         "seed_sec": round(time.perf_counter() - started, 1),
@@ -157,10 +178,20 @@ def run(args: argparse.Namespace) -> dict:
     return {
         "seeds": list(args.seeds),
         "split_seed": args.split_seed,
+        "target_false_alarms_per_hour": args.target_fa,
+        "thresholds": threshold_summary([m["thresholds"] for m, _ in runs]),
         "datasets": {"in_distribution": data.meta, "ood": ood.meta},
         "split_flights": {k: int(len(v)) for k, v in splits.items()},
         "training_sec_per_seed": [m["seed_sec"] for m, _ in runs],
         **summarize_seeds([m for m, _ in runs], [p for _, p in runs], metas),
+    }
+
+
+def threshold_summary(per_seed: list[dict]) -> dict:
+    """Per detector: the calibrated threshold and validation alarm rates, mean/std over seeds."""
+    return {
+        name: {key: mean_std([seed[name][key] for seed in per_seed]) for key in per_seed[0][name]}
+        for name in per_seed[0]
     }
 
 
@@ -173,12 +204,18 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--split-seed", type=int, default=0, help="mission split, fixed")
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--max-train", type=int, default=250_000)
+    parser.add_argument(
+        "--target-fa",
+        type=float,
+        default=TARGET_FALSE_ALARMS_PER_HOUR,
+        help="false alarms per flight-hour allowed on validation flights",
+    )
     parser.add_argument("--channel-sets", nargs="+", default=list(CHANNEL_SETS))
     args = parser.parse_args(argv)
     if set(args.channel_sets) - set(CHANNEL_SETS):
         parser.error(f"--channel-sets must be from {sorted(CHANNEL_SETS)}")
-    if args.epochs <= 0 or args.max_train <= 0:
-        parser.error("--epochs and --max-train must be positive")
+    if args.epochs <= 0 or args.max_train <= 0 or args.target_fa <= 0:
+        parser.error("--epochs, --max-train and --target-fa must be positive")
     if len(set(args.seeds)) != len(args.seeds):
         parser.error("--seeds must be distinct")
     return args

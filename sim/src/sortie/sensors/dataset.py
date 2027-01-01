@@ -9,7 +9,8 @@ changes speed):
                offsets [F+1] (flight f is series[offsets[f]:offsets[f+1]]), and one array per
                FlightMeta field ([F] each)
   windows.npz  flight [W], end [W] (index of the window's last sample inside its flight),
-               label [W] (label at the window end), attack_frac [W] (share of attack samples)
+               label [W] (label at the window end; -1 = undetermined, see scenario.py),
+               attack_frac [W] (share of samples with an attacker present)
   meta.json    channels, class names, window settings, preset, seed, counts, timing
 """
 
@@ -109,7 +110,8 @@ def save(records: list[FlightRecord], out_dir: Path, info: dict) -> dict:
         "missions": len(set(meta_columns["mission_id"].tolist())),
         "samples": int(offsets[-1]),
         "flight_hours": float(offsets[-1] / SENSOR_RATE_HZ / 3600),
-        "windows_per_class": np.bincount(window_labels, minlength=3).tolist(),
+        "windows_per_class": np.bincount(window_labels[window_labels >= 0], minlength=3).tolist(),
+        "undetermined_windows": int((window_labels < 0).sum()),
         "flights_per_attack_class": np.bincount(meta_columns["attack_class"], minlength=3).tolist(),
     }
     (out_dir / "meta.json").write_text(json.dumps(summary, indent=2))

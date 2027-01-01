@@ -24,38 +24,77 @@ from sortie_ml.metrics import (
 
 PERSISTENCE_LEVELS = (1, 3)
 BATCH_WINDOWS = 20_000
+ARGMAX = 0.0  # threshold 0 = plain argmax, the milestone-1 decision rule
 
-# windows_full [K, T, all channels], features [K, F] -> class ids [K]
-Predict = Callable[[np.ndarray, np.ndarray], np.ndarray]
+# windows_full [K, T, all channels], features [K, F] -> class probabilities [K, 3]
+Proba = Callable[[np.ndarray, np.ndarray], np.ndarray]
 
 
 @dataclass(frozen=True)
 class Detector:
+    """A fitted model plus its decision rule.
+
+    The call is the most likely class, except that an attack call (jammed / spoofed) needs a
+    probability of at least `threshold`; below it the window is called normal. Raising the
+    threshold trades missed attacks for fewer false alarms (calibration.py picks it).
+    """
+
     name: str
-    predict: Predict
+    proba: Proba
+    threshold: float = ARGMAX
+
+    def __post_init__(self) -> None:
+        if not 0.0 <= self.threshold <= 1.0:
+            raise ValueError("threshold must be a probability")
+
+
+def decide(probs: np.ndarray, threshold: float) -> np.ndarray:
+    """Class ids from probabilities under a Detector's decision rule."""
+    calls = probs.argmax(axis=1)
+    weak = (calls != NORMAL) & (probs.max(axis=1) < threshold)
+    return np.where(weak, NORMAL, calls)
 
 
 def feature_detector(name: str, model: FeatureModel) -> Detector:
     columns = list(model.feature_columns)
-    return Detector(name, lambda _w, feats: model.model.predict(feats[:, columns]))
+
+    def proba(_windows: np.ndarray, feats: np.ndarray) -> np.ndarray:
+        fitted = model.model
+        out = np.zeros((len(feats), len(CLASS_NAMES)))
+        out[:, np.asarray(fitted.classes_, dtype=int)] = fitted.predict_proba(feats[:, columns])
+        return out  # a class absent from training keeps probability 0
+
+    return Detector(name, proba)
 
 
 def cnn_detector(name: str, model: WindowCNN, channels: tuple[str, ...]) -> Detector:
     columns = channel_columns(channels)
-    return Detector(
-        name, lambda windows, _f: predict_proba(model, windows[:, :, columns]).argmax(axis=1)
-    )
+    return Detector(name, lambda windows, _f: predict_proba(model, windows[:, :, columns]))
 
 
-def predict_all(detectors: list[Detector], windows_full: np.ndarray) -> dict[str, np.ndarray]:
-    """Every detector's class ids, batching so hand features never blow up memory."""
+def proba_all(detectors: list[Detector], windows_full: np.ndarray) -> dict[str, np.ndarray]:
+    """Every detector's class probabilities [K, 3].
+
+    Batched so hand features never blow up memory; detectors that share a model (the same
+    `proba` callable under different thresholds) run it once.
+    """
     out: dict[str, list[np.ndarray]] = {d.name: [] for d in detectors}
     for start in range(0, len(windows_full), BATCH_WINDOWS):
         batch = windows_full[start : start + BATCH_WINDOWS]
         feats = hand_features(batch)
+        cache: dict[int, np.ndarray] = {}
         for d in detectors:
-            out[d.name].append(np.asarray(d.predict(batch, feats)))
-    return {k: np.concatenate(v) if v else np.zeros(0, np.int64) for k, v in out.items()}
+            if id(d.proba) not in cache:
+                cache[id(d.proba)] = np.asarray(d.proba(batch, feats))
+            out[d.name].append(cache[id(d.proba)])
+    empty = np.zeros((0, len(CLASS_NAMES)))
+    return {k: np.concatenate(v) if v else empty for k, v in out.items()}
+
+
+def predict_all(detectors: list[Detector], windows_full: np.ndarray) -> dict[str, np.ndarray]:
+    """Every detector's class ids [K] under its own threshold."""
+    probs = proba_all(detectors, windows_full)
+    return {d.name: decide(probs[d.name], d.threshold) for d in detectors}
 
 
 def evaluate_windows(

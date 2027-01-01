@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from sensor_fixtures import rng, straight_truth
 
-from sortie.sensors.attacks import Jammer, Spoofer
+from sortie.sensors.attacks import SPOOF_ALERT_LIMIT_M, Jammer, Spoofer
 from sortie.sensors.constellations import (
     GLONASS,
     GPS,
@@ -18,7 +18,7 @@ from sortie.sensors.constellations import (
 )
 from sortie.sensors.flight import label_samples
 from sortie.sensors.gnss import NO_FIX_HDOP, GnssSpec, _jammed_cn0, simulate_gnss
-from sortie.sensors.scenario import JAMMED, NORMAL, SPOOFED
+from sortie.sensors.scenario import JAMMED, NORMAL, SPOOFED, UNDETERMINED
 
 SPEC = GnssSpec()
 STEADY = replace(SPEC, cn0_wander_db=0.0, masking_rate_per_sec=0.0, flicker_frac=0.0)
@@ -139,7 +139,20 @@ def test_all_constellation_spoof_drags_the_whole_fix_at_its_drift_rate():
     assert gnss.hdop[late] == pytest.approx(hdop_for_count(gnss.num_sats[late], 1.0))
     labels = label_samples(gnss)
     assert set(labels[truth.t_sec < 100.0]) == {NORMAL}
-    assert set(labels[truth.t_sec >= 100.0]) == {SPOOFED}
+    # 3 m/s after a 10 s ramp: 10 m of pull is reached 8.2 s after the capture at t = 100 s
+    limit_sec = 100.0 + np.sqrt(2 * SPOOFER.ramp_sec * SPOOF_ALERT_LIMIT_M / SPOOFER.drift_mps)
+    assert set(labels[(truth.t_sec >= 100.0) & (truth.t_sec < limit_sec - 0.2)]) == {UNDETERMINED}
+    assert set(labels[truth.t_sec > limit_sec + 0.2]) == {SPOOFED}
+    assert gnss.spoof_pull_m[labels == SPOOFED].min() >= SPOOF_ALERT_LIMIT_M
+
+
+def test_a_spoof_too_weak_to_reach_the_alert_limit_is_never_labelled_an_attack():
+    truth = straight_truth(150.0)
+    feeble = replace(SPOOFER, scope="gps", drift_mps=0.3, ramp_sec=30.0)
+    gnss = simulate_gnss(truth, STEADY, rng(5), spoofer=feeble)
+    labels = label_samples(gnss)
+    assert gnss.spoof_pull_m.max() < SPOOF_ALERT_LIMIT_M
+    assert set(labels[truth.t_sec >= 100.0]) == {UNDETERMINED} and SPOOFED not in labels
 
 
 def test_gps_only_spoof_pulls_a_multi_constellation_fix_by_the_spoofed_share():

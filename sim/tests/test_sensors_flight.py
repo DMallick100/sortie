@@ -18,6 +18,7 @@ from sortie.sensors.scenario import (
     OUT_OF_DISTRIBUTION,
     PRESETS,
     SPOOFED,
+    UNDETERMINED,
     ScenarioConfig,
     sample_route,
 )
@@ -48,12 +49,17 @@ def test_normal_flight_is_all_normal_with_no_onset():
     assert set(flight.labels) == {NORMAL} and math.isnan(flight.meta.onset_sec)
 
 
-def test_spoofed_flight_is_normal_then_spoofed_from_its_onset():
-    flight = simulate_flight(ROUTE, 0, 2, _config(SPOOFED), seed=1)
+def test_spoofed_flight_is_normal_then_undetermined_then_spoofed_from_its_onset():
+    config = ScenarioConfig(class_weights=(0, 0, 1), spoof_gps_only_prob=0.0)
+    flight = simulate_flight(ROUTE, 0, 2, config, seed=1)
+    capture = int(round(flight.meta.spoof_capture_sec * 10))
     onset = int(round(flight.meta.onset_sec * 10))
-    assert set(flight.labels[:onset]) == {NORMAL}
+    assert capture < onset
+    assert set(flight.labels[:capture]) == {NORMAL}
+    assert set(flight.labels[capture + 1 : onset]) == {UNDETERMINED}
     assert set(flight.labels[onset:]) == {SPOOFED}
     assert flight.meta.spoof_drift_mps >= IN_DISTRIBUTION.spoof_drift_mps[0]
+    assert flight.meta.spoof_weight == 1.0
 
 
 def test_strong_close_jammer_produces_jammed_samples_and_metadata():
@@ -108,5 +114,5 @@ def test_render_shares_air_and_imu_noise_between_attackers_and_is_deterministic(
         column = CHANNELS.index(name)
         assert np.array_equal(clean.series[:, column], attacked.series[:, column])
     assert not np.array_equal(clean.series, attacked.series)
-    assert set(clean.labels) == {NORMAL} and SPOOFED in set(attacked.labels)
+    assert set(clean.labels) == {NORMAL} and SPOOFED in set(attacked.labels.tolist())
     assert not np.array_equal(clean.series, render(truth, suite, 10).series)

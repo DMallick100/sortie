@@ -25,6 +25,7 @@ from sortie.sensors.truth import SENSOR_RATE_HZ, TruthTrack
 from sortie_ml.aggregate import PERSISTENCE
 from sortie_ml.cnn import WindowCNN, predict_proba
 from sortie_ml.data import CHANNEL_SETS, channel_columns, sliding_windows
+from sortie_ml.evaluation import ARGMAX, decide
 from sortie_ml.metrics import STREAM_STRIDE, alarm_track, flight_latency
 
 WINDOW = 100
@@ -64,12 +65,14 @@ def score_spoofer(
     suite: SensorSuite,
     spoofer: Spoofer,
     seed: int,
+    threshold: float = ARGMAX,
 ) -> AttackScore:
+    """`threshold` is the detector's alarm threshold (see evaluation.Detector)."""
     rendered = render(truth, suite, seed, spoofer=spoofer)
     ends, probs = window_probabilities(model, rendered.series, set_name)
     if len(ends) == 0:
         raise ValueError("flight is shorter than one detector window")
-    alarms = alarm_track(probs.argmax(axis=1), PERSISTENCE)
+    alarms = alarm_track(decide(probs, threshold), PERSISTENCE)
     latency = flight_latency(ends, alarms, SPOOFED, spoofer.on_sec, SENSOR_RATE_HZ)
     after = ends / SENSOR_RATE_HZ >= spoofer.on_sec
     dragged = np.hypot(rendered.gnss.pos_n - truth.north_m, rendered.gnss.pos_e - truth.east_m)
