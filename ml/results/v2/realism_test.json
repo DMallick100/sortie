@@ -1,0 +1,488 @@
+{
+  "real_segments": [
+    {
+      "log": "040bb80a-5627-43eb-aa43-71a18cdb4d87",
+      "segment": 0,
+      "sats_median": 12.0,
+      "hdop_median": 0.8701171875,
+      "sat_changes_per_min": 5.003790750568612,
+      "invalid_pct": 0.0,
+      "resid_p50_mps": 2.926784527725321,
+      "resid_p90_mps": 4.365820019324803,
+      "airspeed_hf_std_mps": 0.6918063918534518,
+      "gnss_vel_step_std_mps": 0.2792413471675504,
+      "pos_vs_vel_step_p50_m": 0.05689281370519563,
+      "imu_vs_gnss_1s_p50_mps": 0.40970655049135557,
+      "acc_horizontal_std_mps2": 4.236013422689715,
+      "yaw_rate_std_dps": 11.798288016833034,
+      "gnss_dalt_std_m": 0.15290763740537086,
+      "baro_dalt_std_m": 0.9536689653068584,
+      "wind_change_10s_p50_mps": 0.41875946637729733,
+      "wind_change_10s_p90_mps": 0.5986390286851879
+    },
+    {
+      "log": "12135a2b-0be8-4c35-837a-beba6587ea8b",
+      "segment": 0,
+      "sats_median": 15.0,
+      "hdop_median": 0.7099609375,
+      "sat_changes_per_min": 1.460520310360566,
+      "invalid_pct": 0.0,
+      "resid_p50_mps": 1.6147862902873287,
+      "resid_p90_mps": 3.033926760589746,
+      "airspeed_hf_std_mps": 0.8686490738113722,
+      "gnss_vel_step_std_mps": 0.3521662375424626,
+      "pos_vs_vel_step_p50_m": 0.06475099627641984,
+      "imu_vs_gnss_1s_p50_mps": 0.5086335146059585,
+      "acc_horizontal_std_mps2": 5.252453054722986,
+      "yaw_rate_std_dps": 13.406229389387809,
+      "gnss_dalt_std_m": 0.17572399485858387,
+      "baro_dalt_std_m": 0.5341331857699056,
+      "wind_change_10s_p50_mps": 0.17403475801890234,
+      "wind_change_10s_p90_mps": 0.3631607946337411
+    },
+    {
+      "log": "14b893fc-f5b3-4e10-a58d-7e62ba2fe81c",
+      "segment": 0,
+      "sats_median": 10.0,
+      "hdop_median": 0.0,
+      "sat_changes_per_min": 0.0,
+      "invalid_pct": 0.0,
+      "resid_p50_mps": 0.5195687957834583,
+      "resid_p90_mps": 1.5934072896139273,
+      "airspeed_hf_std_mps": 0.170018376318413,
+      "gnss_vel_step_std_mps": 0.12144536245679667,
+      "pos_vs_vel_step_p50_m": 0.03519830866485924,
+      "imu_vs_gnss_1s_p50_mps": 0.321119620320359,
+      "acc_horizontal_std_mps2": 2.002632132045722,
+      "yaw_rate_std_dps": 5.7291091644722245,
+      "gnss_dalt_std_m": 0.09478670607825661,
+      "baro_dalt_std_m": 0.09560371581241583,
+      "wind_change_10s_p50_mps": 0.08454908648433002,
+      "wind_change_10s_p90_mps": 0.2394533140519822
+    },
+    {
+      "log": "1ac18497-dc51-4b23-833b-c7c3fa3e3d68",
+      "segment": 0,
+      "sats_median": 16.0,
+      "hdop_median": 0.8199999928474426,
+      "sat_changes_per_min": 1.3340744858254585,
+      "invalid_pct": 0.0,
+      "resid_p50_mps": 3.296679551037216,
+      "resid_p90_mps": 8.7366498581464,
+      "airspeed_hf_std_mps": 1.8522968452097301,
+      "gnss_vel_step_std_mps": 0.38725610389128423,
+      "pos_vs_vel_step_p50_m": 0.07937811305858702,
+      "imu_vs_gnss_1s_p50_mps": 0.831623950742857,
+      "acc_horizontal_std_mps2": 5.822056597294524,
+      "yaw_rate_std_dps": 9.63167692453876,
+      "gnss_dalt_std_m": 0.2665289265344674,
+      "baro_dalt_std_m": 0.6314727656840837,
+      "wind_change_10s_p50_mps": 0.43485347573535404,
+      "wind_change_10s_p90_mps": 1.3921555595981867
+    },
+    {
+      "log": "6bb63e38-a5af-45f0-8c63-5f661b2376be",
+      "segment": 0,
+      "sats_median": 19.0,
+      "hdop_median": 0.56005859375,
+      "sat_changes_per_min": 0.0,
+      "invalid_pct": 0.0,
+      "resid_p50_mps": 3.1466395295915004,
+      "resid_p90_mps": 5.814065207954425,
+      "airspeed_hf_std_mps": 0.576346282694935,
+      "gnss_vel_step_std_mps": 0.19216886143401357,
+      "pos_vs_vel_step_p50_m": 0.04213172190631197,
+      "imu_vs_gnss_1s_p50_mps": 0.2996759645187362,
+      "acc_horizontal_std_mps2": 2.9050505402160685,
+      "yaw_rate_std_dps": 8.635539518664078,
+      "gnss_dalt_std_m": 0.16025029981353223,
+      "baro_dalt_std_m": 0.49908552585668065,
+      "wind_change_10s_p50_mps": 0.48324147335918444,
+      "wind_change_10s_p90_mps": 0.9095734289664128
+    },
+    {
+      "log": "759e1826-3afa-4704-9e5d-6e8ae42a0bac",
+      "segment": 0,
+      "sats_median": 27.0,
+      "hdop_median": 0.550000011920929,
+      "sat_changes_per_min": 7.926479035037335,
+      "invalid_pct": 0.0,
+      "resid_p50_mps": 1.6603920298149601,
+      "resid_p90_mps": 3.8870558655675196,
+      "airspeed_hf_std_mps": 1.219406408817593,
+      "gnss_vel_step_std_mps": 0.37899500835792527,
+      "pos_vs_vel_step_p50_m": 0.08864098149583008,
+      "imu_vs_gnss_1s_p50_mps": 0.5948589739834083,
+      "acc_horizontal_std_mps2": 6.14591456222663,
+      "yaw_rate_std_dps": 19.319990810294172,
+      "gnss_dalt_std_m": 0.34037437800906156,
+      "baro_dalt_std_m": 0.37252400807445957,
+      "wind_change_10s_p50_mps": 0.1917240206150947,
+      "wind_change_10s_p90_mps": 0.3907468798075285
+    },
+    {
+      "log": "759e1826-3afa-4704-9e5d-6e8ae42a0bac",
+      "segment": 1,
+      "sats_median": 27.0,
+      "hdop_median": 0.550000011920929,
+      "sat_changes_per_min": 8.418367346938775,
+      "invalid_pct": 0.0,
+      "resid_p50_mps": 1.428157291374131,
+      "resid_p90_mps": 3.285042947213918,
+      "airspeed_hf_std_mps": 0.7136878433397116,
+      "gnss_vel_step_std_mps": 0.35248265414138397,
+      "pos_vs_vel_step_p50_m": 0.06957427695291192,
+      "imu_vs_gnss_1s_p50_mps": 0.5237146279659768,
+      "acc_horizontal_std_mps2": 5.557798661953645,
+      "yaw_rate_std_dps": 18.6464552649704,
+      "gnss_dalt_std_m": 0.2000985900321685,
+      "baro_dalt_std_m": 0.26728968038442336,
+      "wind_change_10s_p50_mps": 0.1553292392524673,
+      "wind_change_10s_p90_mps": 0.27309208069419
+    },
+    {
+      "log": "7c7304a6-bca7-475e-b6f8-af6c25d8c752",
+      "segment": 0,
+      "sats_median": 10.0,
+      "hdop_median": 0.85999995470047,
+      "sat_changes_per_min": 1.650294695481336,
+      "invalid_pct": 0.0,
+      "resid_p50_mps": 1.667598451662829,
+      "resid_p90_mps": 4.03873183602621,
+      "airspeed_hf_std_mps": 0.8537467179822512,
+      "gnss_vel_step_std_mps": 0.17620792034814137,
+      "pos_vs_vel_step_p50_m": 0.03884473559788995,
+      "imu_vs_gnss_1s_p50_mps": 0.27621710380076653,
+      "acc_horizontal_std_mps2": 2.7455757431486947,
+      "yaw_rate_std_dps": 7.438081893539107,
+      "gnss_dalt_std_m": 0.07561960827172744,
+      "baro_dalt_std_m": 0.1708159922455838,
+      "wind_change_10s_p50_mps": 0.21062526307230045,
+      "wind_change_10s_p90_mps": 0.5871641500318263
+    },
+    {
+      "log": "9451daac-c69d-448b-830c-d1f786a26787",
+      "segment": 0,
+      "sats_median": 10.0,
+      "hdop_median": 0.0,
+      "sat_changes_per_min": 0.0,
+      "invalid_pct": 0.0,
+      "resid_p50_mps": 0.9292776774784394,
+      "resid_p90_mps": 1.7292608964725062,
+      "airspeed_hf_std_mps": 0.1323894555757458,
+      "gnss_vel_step_std_mps": 0.25758795518723643,
+      "pos_vs_vel_step_p50_m": 0.08707705752250303,
+      "imu_vs_gnss_1s_p50_mps": 0.45594506649743555,
+      "acc_horizontal_std_mps2": 4.231324831712268,
+      "yaw_rate_std_dps": 15.045641803271828,
+      "gnss_dalt_std_m": 0.10612774513185973,
+      "baro_dalt_std_m": 0.10756236044188355,
+      "wind_change_10s_p50_mps": 0.0931760289118373,
+      "wind_change_10s_p90_mps": 0.19494658903482798
+    },
+    {
+      "log": "9aaeab3a-ccf7-42ce-894c-b233177e261a",
+      "segment": 0,
+      "sats_median": 32.0,
+      "hdop_median": 0.47999998927116394,
+      "sat_changes_per_min": 4.287863590772317,
+      "invalid_pct": 0.0,
+      "resid_p50_mps": 1.8362978457349586,
+      "resid_p90_mps": 3.649065736688217,
+      "airspeed_hf_std_mps": 0.6434391395268455,
+      "gnss_vel_step_std_mps": 0.24982561142379442,
+      "pos_vs_vel_step_p50_m": 0.045105272588654585,
+      "imu_vs_gnss_1s_p50_mps": 0.2721989638553217,
+      "acc_horizontal_std_mps2": 4.005774830457134,
+      "yaw_rate_std_dps": 14.035621375512276,
+      "gnss_dalt_std_m": 0.17305994994743065,
+      "baro_dalt_std_m": 0.3138366800197985,
+      "wind_change_10s_p50_mps": 0.24937615337237853,
+      "wind_change_10s_p90_mps": 0.422399578976938
+    },
+    {
+      "log": "9bd7f214-bf0c-4a7f-a62d-32da19160456",
+      "segment": 0,
+      "sats_median": 29.0,
+      "hdop_median": 0.47999998927116394,
+      "sat_changes_per_min": 11.377245508982035,
+      "invalid_pct": 0.0,
+      "resid_p50_mps": 1.9527938624392867,
+      "resid_p90_mps": 4.1039714770869065,
+      "airspeed_hf_std_mps": 0.8873848901896658,
+      "gnss_vel_step_std_mps": 0.41966851217026563,
+      "pos_vs_vel_step_p50_m": 0.07829035406618773,
+      "imu_vs_gnss_1s_p50_mps": 0.6615164738003657,
+      "acc_horizontal_std_mps2": 6.288536909350846,
+      "yaw_rate_std_dps": 19.180175132645374,
+      "gnss_dalt_std_m": 0.31369677307706284,
+      "baro_dalt_std_m": 0.3486003812545675,
+      "wind_change_10s_p50_mps": 0.19905282156588586,
+      "wind_change_10s_p90_mps": 0.3895089240071087
+    },
+    {
+      "log": "a2c370f9-b140-4f1a-b21a-20c3ba3a6dc1",
+      "segment": 0,
+      "sats_median": 14.0,
+      "hdop_median": 0.8100000023841858,
+      "sat_changes_per_min": 26.38167938931298,
+      "invalid_pct": 0.0,
+      "resid_p50_mps": 2.415715905314502,
+      "resid_p90_mps": 4.924302391756454,
+      "airspeed_hf_std_mps": 0.27104323598065505,
+      "gnss_vel_step_std_mps": 0.33362839400362754,
+      "pos_vs_vel_step_p50_m": 0.026230718098289984,
+      "imu_vs_gnss_1s_p50_mps": 0.3902561819679945,
+      "acc_horizontal_std_mps2": 4.911894253721718,
+      "yaw_rate_std_dps": 10.358370960513234,
+      "gnss_dalt_std_m": 0.40108424988502034,
+      "baro_dalt_std_m": 0.47444222256949253,
+      "wind_change_10s_p50_mps": 0.3651858319177429,
+      "wind_change_10s_p90_mps": 0.7378003693209343
+    },
+    {
+      "log": "bd9bf96a-0c38-4f5f-ae12-1b4f1334814f",
+      "segment": 0,
+      "sats_median": 15.0,
+      "hdop_median": 0.72998046875,
+      "sat_changes_per_min": 1.48294611962432,
+      "invalid_pct": 0.0,
+      "resid_p50_mps": 1.7369525498194178,
+      "resid_p90_mps": 3.383225698025536,
+      "airspeed_hf_std_mps": 0.560964368661815,
+      "gnss_vel_step_std_mps": 0.18404064216677582,
+      "pos_vs_vel_step_p50_m": 0.028422004585178837,
+      "imu_vs_gnss_1s_p50_mps": 0.21291151537542902,
+      "acc_horizontal_std_mps2": 2.7411930729613276,
+      "yaw_rate_std_dps": 12.10568826612389,
+      "gnss_dalt_std_m": 0.137046530882523,
+      "baro_dalt_std_m": 0.3058265184261117,
+      "wind_change_10s_p50_mps": 0.21920991547260069,
+      "wind_change_10s_p90_mps": 0.4647417319419361
+    },
+    {
+      "log": "c8096212-155a-4a72-93a3-51fc15070bb7",
+      "segment": 0,
+      "sats_median": 18.0,
+      "hdop_median": 0.60986328125,
+      "sat_changes_per_min": 20.209658016841384,
+      "invalid_pct": 0.0,
+      "resid_p50_mps": 2.036104248927,
+      "resid_p90_mps": 3.95517470245434,
+      "airspeed_hf_std_mps": 0.6309409807092204,
+      "gnss_vel_step_std_mps": 0.3671775546234281,
+      "pos_vs_vel_step_p50_m": 0.059931705595133083,
+      "imu_vs_gnss_1s_p50_mps": 0.3933767879689969,
+      "acc_horizontal_std_mps2": 5.366396153695261,
+      "yaw_rate_std_dps": 8.693831565136776,
+      "gnss_dalt_std_m": 0.16058090065857766,
+      "baro_dalt_std_m": 0.4388929648907343,
+      "wind_change_10s_p50_mps": 0.2689630854929582,
+      "wind_change_10s_p90_mps": 0.5189597931247
+    },
+    {
+      "log": "d4044fd3-43d2-4156-8614-e996d036766e",
+      "segment": 0,
+      "sats_median": 25.0,
+      "hdop_median": 0.5299999713897705,
+      "sat_changes_per_min": 24.286662242866626,
+      "invalid_pct": 0.0,
+      "resid_p50_mps": 4.078417110119676,
+      "resid_p90_mps": 7.614879006932831,
+      "airspeed_hf_std_mps": 0.5935100621612978,
+      "gnss_vel_step_std_mps": 0.27200799241632084,
+      "pos_vs_vel_step_p50_m": 0.05401599619295698,
+      "imu_vs_gnss_1s_p50_mps": 0.1917426173615201,
+      "acc_horizontal_std_mps2": 4.227024085764143,
+      "yaw_rate_std_dps": 16.829469294465106,
+      "gnss_dalt_std_m": 0.28756041718783115,
+      "baro_dalt_std_m": 0.587643772348699,
+      "wind_change_10s_p50_mps": 0.5909377931313556,
+      "wind_change_10s_p90_mps": 1.0064312548264855
+    },
+    {
+      "log": "d4f3c6e6-f272-4122-9859-b8c1f35812fb",
+      "segment": 0,
+      "sats_median": 26.0,
+      "hdop_median": 0.5600000023841858,
+      "sat_changes_per_min": 0.9251101321585904,
+      "invalid_pct": 0.0,
+      "resid_p50_mps": 1.7931950362138658,
+      "resid_p90_mps": 3.730117609801593,
+      "airspeed_hf_std_mps": 0.7514506681077118,
+      "gnss_vel_step_std_mps": 0.23259042501887803,
+      "pos_vs_vel_step_p50_m": 0.03959144407907049,
+      "imu_vs_gnss_1s_p50_mps": 0.2556082434679079,
+      "acc_horizontal_std_mps2": 3.8332022327640427,
+      "yaw_rate_std_dps": 13.318661819893464,
+      "gnss_dalt_std_m": 0.3488972580589306,
+      "baro_dalt_std_m": 0.35754413030433013,
+      "wind_change_10s_p50_mps": 0.23417447442204292,
+      "wind_change_10s_p90_mps": 0.44033402261645854
+    }
+  ],
+  "real": {
+    "sats_median": {
+      "p10": 10.0,
+      "median": 17.0,
+      "p90": 28.0
+    },
+    "hdop_median": {
+      "p10": 0.23999999463558197,
+      "median": 0.5600292980670929,
+      "p90": 0.8399999737739563
+    },
+    "sat_changes_per_min": {
+      "p10": 0.0,
+      "median": 2.9690791431268266,
+      "p90": 22.248160129854007
+    },
+    "invalid_pct": {
+      "p10": 0.0,
+      "median": 0.0,
+      "p90": 0.0
+    },
+    "resid_p50_mps": {
+      "p10": 1.178717484426285,
+      "median": 1.814746440974412,
+      "p90": 3.2216595403143584
+    },
+    "resid_p90_mps": {
+      "p10": 2.381593828531126,
+      "median": 3.92111528401093,
+      "p90": 6.714472107443628
+    },
+    "wind_change_10s_p50_mps": {
+      "p10": 0.1242526340821523,
+      "median": 0.2266921949473218,
+      "p90": 0.45904747454726924
+    },
+    "wind_change_10s_p90_mps": {
+      "p10": 0.2562726973730861,
+      "median": 0.4525378772791973,
+      "p90": 0.9580023418964492
+    },
+    "airspeed_hf_std_mps": {
+      "p10": 0.22053080614953402,
+      "median": 0.6676227656901487,
+      "p90": 1.0533956495036294
+    },
+    "gnss_vel_step_std_mps": {
+      "p10": 0.1801242812574586,
+      "median": 0.2756246697919356,
+      "p90": 0.38312555612460475
+    },
+    "pos_vs_vel_step_p50_m": {
+      "p10": 0.03181015662501904,
+      "median": 0.0554544049490763,
+      "p90": 0.08322758529054503
+    },
+    "imu_vs_gnss_1s_p50_mps": {
+      "p10": 0.23425987942166845,
+      "median": 0.3918164849684957,
+      "p90": 0.6281877238918869
+    },
+    "acc_horizontal_std_mps2": {
+      "p10": 2.743384408055011,
+      "median": 4.233669127200992,
+      "p90": 5.983985579760577
+    },
+    "yaw_rate_std_dps": {
+      "p10": 8.036810706101592,
+      "median": 12.712175043008678,
+      "p90": 18.913315198807886
+    },
+    "gnss_dalt_std_m": {
+      "p10": 0.10045722560505817,
+      "median": 0.17439197240300724,
+      "p90": 0.3446358180339961
+    },
+    "baro_dalt_std_m": {
+      "p10": 0.13918917634373368,
+      "median": 0.36503406918939485,
+      "p90": 0.6095582690163914
+    }
+  },
+  "sim_v2": {
+    "sats_median": {
+      "p10": 8.0,
+      "median": 22.0,
+      "p90": 33.0
+    },
+    "hdop_median": {
+      "p10": 0.4847879707813263,
+      "median": 0.6486119329929352,
+      "p90": 1.2999999523162842
+    },
+    "sat_changes_per_min": {
+      "p10": 1.8329401335814732,
+      "median": 10.453924142384345,
+      "p90": 35.48675587951183
+    },
+    "invalid_pct": {
+      "p10": 0.0,
+      "median": 0.0,
+      "p90": 2.5858599857829487
+    },
+    "resid_p50_mps": {
+      "p10": 1.680484664645394,
+      "median": 2.3658885964746954,
+      "p90": 3.626195839785444
+    },
+    "resid_p90_mps": {
+      "p10": 3.129850761554181,
+      "median": 4.5708046141044445,
+      "p90": 6.647244559790621
+    },
+    "wind_change_10s_p50_mps": {
+      "p10": 0.23204156551669863,
+      "median": 0.36102065620917756,
+      "p90": 0.595135441677879
+    },
+    "wind_change_10s_p90_mps": {
+      "p10": 0.43512129582640513,
+      "median": 0.6828858325144508,
+      "p90": 1.0493639866256528
+    },
+    "airspeed_hf_std_mps": {
+      "p10": 0.36120969933906544,
+      "median": 0.5364108796898892,
+      "p90": 0.7050798863390497
+    },
+    "gnss_vel_step_std_mps": {
+      "p10": 0.08629280598744334,
+      "median": 0.15370973292172263,
+      "p90": 0.23523712469800995
+    },
+    "pos_vs_vel_step_p50_m": {
+      "p10": 0.024101379644839587,
+      "median": 0.0414154517566743,
+      "p90": 0.07439418688168198
+    },
+    "imu_vs_gnss_1s_p50_mps": {
+      "p10": 0.12825700833870896,
+      "median": 0.20612739294178195,
+      "p90": 0.29108042652920935
+    },
+    "acc_horizontal_std_mps2": {
+      "p10": 1.1278151170206083,
+      "median": 1.924700487863594,
+      "p90": 3.02336266311003
+    },
+    "yaw_rate_std_dps": {
+      "p10": 3.66575318244906,
+      "median": 6.06248350960303,
+      "p90": 8.243714133182506
+    },
+    "gnss_dalt_std_m": {
+      "p10": 0.11332201138243013,
+      "median": 0.15597027420398274,
+      "p90": 0.2035738719965685
+    },
+    "baro_dalt_std_m": {
+      "p10": 0.21290630113168338,
+      "median": 0.3342693140410976,
+      "p90": 0.4814452527435102
+    }
+  }
+}

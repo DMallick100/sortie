@@ -1,0 +1,252 @@
+[
+  {
+    "log_id": "7c7304a6-bca7-475e-b6f8-af6c25d8c752",
+    "log_date": "2026-09-25",
+    "sys_hw": "PX4_FMU_V6X",
+    "ver_sw_release": "v1.15.4 0",
+    "duration_s": 317,
+    "airframe_name": "Generic Standard Plane",
+    "used": true,
+    "cruise_hours": 0.0681
+  },
+  {
+    "log_id": "c50e80ae-9384-451c-a459-993ded489909",
+    "log_date": "2026-09-18",
+    "sys_hw": "ZEROONE_X6",
+    "ver_sw_release": "v1.16.0 255",
+    "duration_s": 1736,
+    "airframe_name": "Generic Standard Plane",
+    "used": false,
+    "skipped": "MappingError: log has no vehicle_air_data"
+  },
+  {
+    "log_id": "c8096212-155a-4a72-93a3-51fc15070bb7",
+    "log_date": "2026-09-15",
+    "sys_hw": "CUBEPILOT_CUBEORANGEPLUS",
+    "ver_sw_release": "v1.16.2 255",
+    "duration_s": 734,
+    "airframe_name": "Generic Flying Wing",
+    "used": true,
+    "cruise_hours": 0.1592
+  },
+  {
+    "log_id": "1ac18497-dc51-4b23-833b-c7c3fa3e3d68",
+    "log_date": "2026-09-07",
+    "sys_hw": "PX4_FMU_V5",
+    "ver_sw_release": "v1.16.0 255",
+    "duration_s": 381,
+    "airframe_name": "Generic Standard Plane",
+    "used": true,
+    "cruise_hours": 0.0972
+  },
+  {
+    "log_id": "da4cdc82-6f86-40f4-8e21-a241eae6bbe0",
+    "log_date": "2026-09-03",
+    "sys_hw": "CUAV_7_NANO",
+    "ver_sw_release": "v1.16.1 192",
+    "duration_s": 420,
+    "airframe_name": "Generic Standard Plane",
+    "used": false,
+    "skipped": "no cruise segment long enough"
+  },
+  {
+    "log_id": "e1c21bcf-7c0b-474c-b579-47f4e9ea2e9f",
+    "log_date": "2026-08-28",
+    "sys_hw": "CUAV_7_NANO",
+    "ver_sw_release": "v1.16.1 192",
+    "duration_s": 666,
+    "airframe_name": "Generic Standard Plane",
+    "used": false,
+    "skipped": "no cruise segment long enough"
+  },
+  {
+    "log_id": "8ea8517a-5f2c-4b78-a1f6-d8bebdbc7e83",
+    "log_date": "2026-08-17",
+    "sys_hw": "PX4_FMU_V3",
+    "ver_sw_release": "v1.14.3 0",
+    "duration_s": 403,
+    "airframe_name": "Generic Standard Plane",
+    "used": false,
+    "skipped": "no cruise segment long enough"
+  },
+  {
+    "log_id": "d4044fd3-43d2-4156-8614-e996d036766e",
+    "log_date": "2026-08-02",
+    "sys_hw": "PX4_FMU_V6C",
+    "ver_sw_release": "v1.14.4 255",
+    "duration_s": 334,
+    "airframe_name": "Generic Standard Plane",
+    "used": true,
+    "cruise_hours": 0.0811
+  },
+  {
+    "log_id": "f530fc4d-23ac-4c40-bd8a-2e1c7fd0319d",
+    "log_date": "2026-07-18",
+    "sys_hw": "PX4_FMU_V6X",
+    "ver_sw_release": "v1.16.1 192",
+    "duration_s": 814,
+    "airframe_name": "Generic Standard Plane",
+    "used": false,
+    "skipped": "no cruise segment long enough"
+  },
+  {
+    "log_id": "4e7f5ee3-42af-411c-a005-4e8e9f498c4d",
+    "log_date": "2026-07-15",
+    "sys_hw": "PX4_FMU_V6C",
+    "ver_sw_release": "v1.14.4 0",
+    "duration_s": 492,
+    "airframe_name": "Generic Standard Plane",
+    "used": false,
+    "skipped": "no cruise segment long enough"
+  },
+  {
+    "log_id": "6bb63e38-a5af-45f0-8c63-5f661b2376be",
+    "log_date": "2026-07-14",
+    "sys_hw": "CUBEPILOT_CUBEORANGEPLUS",
+    "ver_sw_release": "v1.16.0 255",
+    "duration_s": 419,
+    "airframe_name": "Generic Standard Plane",
+    "used": true,
+    "cruise_hours": 0.1094
+  },
+  {
+    "log_id": "9451daac-c69d-448b-830c-d1f786a26787",
+    "log_date": "2026-07-12",
+    "sys_hw": "PX4_FMU_V6C",
+    "ver_sw_release": "v1.14.3 0",
+    "duration_s": 317,
+    "airframe_name": "Generic Standard Plane",
+    "used": true,
+    "cruise_hours": 0.0822
+  },
+  {
+    "log_id": "759e1826-3afa-4704-9e5d-6e8ae42a0bac",
+    "log_date": "2026-07-10",
+    "sys_hw": "CUBEPILOT_CUBEORANGE",
+    "ver_sw_release": "v1.14.3 0",
+    "duration_s": 539,
+    "airframe_name": "Generic Standard Plane",
+    "used": true,
+    "cruise_hours": 0.135
+  },
+  {
+    "log_id": "bd9bf96a-0c38-4f5f-ae12-1b4f1334814f",
+    "log_date": "2026-07-09",
+    "sys_hw": "CUBEPILOT_CUBEORANGEPLUS",
+    "ver_sw_release": "v1.15.4 255",
+    "duration_s": 425,
+    "airframe_name": "Generic Standard Plane",
+    "used": true,
+    "cruise_hours": 0.1097
+  },
+  {
+    "log_id": "f374fac9-a132-49ef-bb9f-340bcf519602",
+    "log_date": "2026-07-08",
+    "sys_hw": "PX4_FMU_V6X",
+    "ver_sw_release": "v1.16.0 0",
+    "duration_s": 352,
+    "airframe_name": "Generic Standard Plane",
+    "used": false,
+    "skipped": "no cruise segment long enough"
+  },
+  {
+    "log_id": "372c0c36-59a2-4f71-98c2-1d4b9bb23f69",
+    "log_date": "2026-07-07",
+    "sys_hw": "PX4_FMU_V5",
+    "ver_sw_release": "v1.13.3 255",
+    "duration_s": 388,
+    "airframe_name": "Generic Standard Plane",
+    "used": false,
+    "skipped": "no cruise segment long enough"
+  },
+  {
+    "log_id": "12135a2b-0be8-4c35-837a-beba6587ea8b",
+    "log_date": "2026-07-07",
+    "sys_hw": "CUBEPILOT_CUBEORANGEPLUS",
+    "ver_sw_release": "v1.15.4 255",
+    "duration_s": 671,
+    "airframe_name": "Generic Standard Plane",
+    "used": true,
+    "cruise_hours": 0.18
+  },
+  {
+    "log_id": "14b893fc-f5b3-4e10-a58d-7e62ba2fe81c",
+    "log_date": "2026-07-06",
+    "sys_hw": "PX4_FMU_V6C",
+    "ver_sw_release": "v1.14.3 0",
+    "duration_s": 624,
+    "airframe_name": "Generic Standard Plane",
+    "used": true,
+    "cruise_hours": 0.1669
+  },
+  {
+    "log_id": "80646e52-b470-4eac-b57a-5e18d4d94f21",
+    "log_date": "2026-07-02",
+    "sys_hw": "PX4_FMU_V6X",
+    "ver_sw_release": "v1.16.1 192",
+    "duration_s": 514,
+    "airframe_name": "Generic Standard Plane",
+    "used": false,
+    "skipped": "no cruise segment long enough"
+  },
+  {
+    "log_id": "d4f3c6e6-f272-4122-9859-b8c1f35812fb",
+    "log_date": "2026-07-01",
+    "sys_hw": "CUBEPILOT_CUBEORANGEPLUS",
+    "ver_sw_release": "v1.16.0 0",
+    "duration_s": 631,
+    "airframe_name": "Generic Standard Plane",
+    "used": true,
+    "cruise_hours": 0.1236
+  },
+  {
+    "log_id": "040bb80a-5627-43eb-aa43-71a18cdb4d87",
+    "log_date": "2026-07-01",
+    "sys_hw": "CUBEPILOT_CUBEORANGE",
+    "ver_sw_release": "v1.15.0 255",
+    "duration_s": 675,
+    "airframe_name": "Generic Standard Plane",
+    "used": true,
+    "cruise_hours": 0.1806
+  },
+  {
+    "log_id": "9bd7f214-bf0c-4a7f-a62d-32da19160456",
+    "log_date": "2026-06-26",
+    "sys_hw": "CUBEPILOT_CUBEORANGE",
+    "ver_sw_release": "v1.14.3 0",
+    "duration_s": 819,
+    "airframe_name": "Generic Standard Plane",
+    "used": true,
+    "cruise_hours": 0.22
+  },
+  {
+    "log_id": "9aaeab3a-ccf7-42ce-894c-b233177e261a",
+    "log_date": "2026-06-24",
+    "sys_hw": "ARK_FMU_V6X",
+    "ver_sw_release": "v1.14.0 0",
+    "duration_s": 886,
+    "airframe_name": "Applied Aeronautics Albatross",
+    "used": true,
+    "cruise_hours": 0.2189
+  },
+  {
+    "log_id": "62a41dac-55e0-437f-8b07-8e2533f685f9",
+    "log_date": "2026-06-23",
+    "sys_hw": "PX4_FMU_V5",
+    "ver_sw_release": "v1.13.0 0",
+    "duration_s": 421,
+    "airframe_name": "",
+    "used": false,
+    "skipped": "no cruise segment long enough"
+  },
+  {
+    "log_id": "a2c370f9-b140-4f1a-b21a-20c3ba3a6dc1",
+    "log_date": "2026-06-11",
+    "sys_hw": "ARK_FMU_V6X",
+    "ver_sw_release": "v1.16.0 0",
+    "duration_s": 463,
+    "airframe_name": "",
+    "used": true,
+    "cruise_hours": 0.0883
+  }
+]

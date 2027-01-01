@@ -154,7 +154,7 @@ Each step has a spec with its design notes, assumptions and API:
 - [Days 5–6: failure injection and Monte Carlo](docs/day-05.md)
 - [Days 7–8: 4D deconfliction, live traffic, verified fixes](docs/day-07.md)
 - [Day 9: Cursor-on-Target adapter and the Lattice path](docs/day-09.md)
-- [Nav detector, milestone 1: GNSS jamming/spoofing detection on a simulated sensor layer, with OOD and real-PX4-log results](docs/nav-detector.md)
+- [Nav detector: GNSS jamming/spoofing detection on a simulated sensor layer (milestone 1), then round 2: a multi-constellation receiver and air-data model calibrated to real PX4 logs, five seeds with confidence intervals, and false alarms on fresh real flights](docs/nav-detector.md)
 
 ## License
 

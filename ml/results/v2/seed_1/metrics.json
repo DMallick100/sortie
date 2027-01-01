@@ -1,0 +1,2285 @@
+{
+  "seed": 1,
+  "training": {
+    "full": {
+      "channels": [
+        "gnss_valid",
+        "gnss_sats_ratio",
+        "gnss_hdop_ratio",
+        "gnss_cn0_mean",
+        "gnss_cn0_std",
+        "gnss_cn0_delta",
+        "gnss_cn0_gap",
+        "gnss_vel_n",
+        "gnss_vel_e",
+        "gnss_dpos_n",
+        "gnss_dpos_e",
+        "gnss_dalt",
+        "imu_acc_n",
+        "imu_acc_e",
+        "imu_acc_d",
+        "imu_yaw_rate",
+        "mag_heading_sin",
+        "mag_heading_cos",
+        "baro_dalt",
+        "airspeed",
+        "wind_est_n",
+        "wind_est_e",
+        "vel_resid_n",
+        "vel_resid_e"
+      ],
+      "train_windows": 150000,
+      "val_windows": 60000,
+      "train_class_counts": [
+        113145,
+        11685,
+        25170
+      ],
+      "cnn_parameters": 27699,
+      "cnn_history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.326283946574529,
+          "val_macro_f1": 0.8224078928090893
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.22967998666286468,
+          "val_macro_f1": 0.8246694186534004
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.20517563197930655,
+          "val_macro_f1": 0.8695444187663245
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.17245272662003835,
+          "val_macro_f1": 0.8679239382743988
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.15150155310312907,
+          "val_macro_f1": 0.890420825901694
+        },
+        {
+          "epoch": 6,
+          "train_loss": 0.1353078054936727,
+          "val_macro_f1": 0.8887961364931513
+        }
+      ],
+      "cnn_train_sec": 158.0,
+      "baseline_train_sec": 31.5
+    },
+    "px4": {
+      "channels": [
+        "gnss_valid",
+        "gnss_sats_ratio",
+        "gnss_hdop_ratio",
+        "gnss_vel_n",
+        "gnss_vel_e",
+        "gnss_dpos_n",
+        "gnss_dpos_e",
+        "gnss_dalt",
+        "imu_acc_n",
+        "imu_acc_e",
+        "imu_acc_d",
+        "imu_yaw_rate",
+        "mag_heading_sin",
+        "mag_heading_cos",
+        "baro_dalt",
+        "airspeed",
+        "wind_est_n",
+        "wind_est_e",
+        "vel_resid_n",
+        "vel_resid_e"
+      ],
+      "train_windows": 150000,
+      "val_windows": 60000,
+      "train_class_counts": [
+        113145,
+        11685,
+        25170
+      ],
+      "cnn_parameters": 27059,
+      "cnn_history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.7308089225832621,
+          "val_macro_f1": 0.5857252614723935
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.5498005145517985,
+          "val_macro_f1": 0.6231248724891049
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.5002912206268311,
+          "val_macro_f1": 0.6531284794043527
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.46867635665893553,
+          "val_macro_f1": 0.5938140164208819
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.4409310365708669,
+          "val_macro_f1": 0.6671293790249933
+        },
+        {
+          "epoch": 6,
+          "train_loss": 0.42373044335047405,
+          "val_macro_f1": 0.6837174344805442
+        }
+      ],
+      "cnn_train_sec": 156.3,
+      "baseline_train_sec": 24.0
+    }
+  },
+  "target_false_alarms_per_hour": 1.0,
+  "thresholds": {
+    "gbm_full": {
+      "threshold": 0.96,
+      "val_false_alarms_per_hour": 0.7068205159185642,
+      "val_false_alarms_per_hour_argmax": 13.320848184619093,
+      "val_hours": 18.392222222222234
+    },
+    "logreg_full": {
+      "threshold": 0.98,
+      "val_false_alarms_per_hour": 0.8155621337521894,
+      "val_false_alarms_per_hour_argmax": 79.16389778287919,
+      "val_hours": 18.392222222222234
+    },
+    "cnn_full": {
+      "threshold": 0.96,
+      "val_false_alarms_per_hour": 0.8155621337521894,
+      "val_false_alarms_per_hour_argmax": 24.303751585815245,
+      "val_hours": 18.392222222222234
+    },
+    "gbm_px4": {
+      "threshold": 0.98,
+      "val_false_alarms_per_hour": 0.5980788980849389,
+      "val_false_alarms_per_hour_argmax": 63.7225880505044,
+      "val_hours": 18.392222222222234
+    },
+    "logreg_px4": {
+      "threshold": 0.94,
+      "val_false_alarms_per_hour": 0.3805956624176884,
+      "val_false_alarms_per_hour_argmax": 163.76487645743964,
+      "val_hours": 18.392222222222234
+    },
+    "cnn_px4": {
+      "threshold": 0.98,
+      "val_false_alarms_per_hour": 0.5437080891681263,
+      "val_false_alarms_per_hour_argmax": 72.47628828611123,
+      "val_hours": 18.392222222222234
+    }
+  },
+  "in_distribution_test": {
+    "flights": 900,
+    "clean_windows": 92060,
+    "windows": {
+      "gbm_full": {
+        "per_class": {
+          "normal": {
+            "precision": 0.9173234594022746,
+            "recall": 0.995751033532384,
+            "f1": 0.9549296550205115,
+            "support": 69664
+          },
+          "jammed": {
+            "precision": 0.9755116319748119,
+            "recall": 0.9507330378452097,
+            "f1": 0.9629629629629629,
+            "support": 5866
+          },
+          "spoofed": {
+            "precision": 0.9824675930243402,
+            "recall": 0.6373260738052027,
+            "f1": 0.7731258943969471,
+            "support": 16530
+          }
+        },
+        "macro_f1": 0.8970061707934738,
+        "accuracy": 0.9285248750814686,
+        "confusion": [
+          [
+            69368,
+            108,
+            188
+          ],
+          [
+            289,
+            5577,
+            0
+          ],
+          [
+            5963,
+            32,
+            10535
+          ]
+        ]
+      },
+      "logreg_full": {
+        "per_class": {
+          "normal": {
+            "precision": 0.8268539031420472,
+            "recall": 0.9965118282039503,
+            "f1": 0.9037898217703193,
+            "support": 69664
+          },
+          "jammed": {
+            "precision": 0.968896080546566,
+            "recall": 0.9186839413569724,
+            "f1": 0.9431221561078054,
+            "support": 5866
+          },
+          "spoofed": {
+            "precision": 0.9492125984251969,
+            "recall": 0.14585601935874168,
+            "f1": 0.2528578919769271,
+            "support": 16530
+          }
+        },
+        "macro_f1": 0.699923289951684,
+        "accuracy": 0.838811644579622,
+        "confusion": [
+          [
+            69421,
+            114,
+            129
+          ],
+          [
+            477,
+            5389,
+            0
+          ],
+          [
+            14060,
+            59,
+            2411
+          ]
+        ]
+      },
+      "cnn_full": {
+        "per_class": {
+          "normal": {
+            "precision": 0.904868874725734,
+            "recall": 0.9945452457510335,
+            "f1": 0.9475901307511352,
+            "support": 69664
+          },
+          "jammed": {
+            "precision": 0.9610027855153204,
+            "recall": 0.9410160245482441,
+            "f1": 0.9509043927648578,
+            "support": 5866
+          },
+          "spoofed": {
+            "precision": 0.9765080016413623,
+            "recall": 0.5758620689655173,
+            "f1": 0.7244843595402999,
+            "support": 16530
+          }
+        },
+        "macro_f1": 0.8743262943520976,
+        "accuracy": 0.915956984575277,
+        "confusion": [
+          [
+            69284,
+            151,
+            229
+          ],
+          [
+            346,
+            5520,
+            0
+          ],
+          [
+            6938,
+            73,
+            9519
+          ]
+        ]
+      },
+      "gbm_px4": {
+        "per_class": {
+          "normal": {
+            "precision": 0.8104628517451692,
+            "recall": 0.9976171336701883,
+            "f1": 0.8943538268506901,
+            "support": 69664
+          },
+          "jammed": {
+            "precision": 0.97896508203618,
+            "recall": 0.3966928060006819,
+            "f1": 0.5646002668931215,
+            "support": 5866
+          },
+          "spoofed": {
+            "precision": 0.9684638860630722,
+            "recall": 0.23036902601330914,
+            "f1": 0.372202130779005,
+            "support": 16530
+          }
+        },
+        "macro_f1": 0.6103854081742722,
+        "accuracy": 0.8215620247664567,
+        "confusion": [
+          [
+            69498,
+            46,
+            120
+          ],
+          [
+            3535,
+            2327,
+            4
+          ],
+          [
+            12718,
+            4,
+            3808
+          ]
+        ]
+      },
+      "logreg_px4": {
+        "per_class": {
+          "normal": {
+            "precision": 0.7802898290031366,
+            "recall": 0.9962965089572806,
+            "f1": 0.8751615567450335,
+            "support": 69664
+          },
+          "jammed": {
+            "precision": 0.9150797735460627,
+            "recall": 0.3031026252983294,
+            "f1": 0.4553720066589832,
+            "support": 5866
+          },
+          "spoofed": {
+            "precision": 0.8690068493150684,
+            "recall": 0.06140350877192982,
+            "f1": 0.11470222624025314,
+            "support": 16530
+          }
+        },
+        "macro_f1": 0.4817452632147566,
+        "accuracy": 0.7842602650445362,
+        "confusion": [
+          [
+            69406,
+            108,
+            150
+          ],
+          [
+            4085,
+            1778,
+            3
+          ],
+          [
+            15458,
+            57,
+            1015
+          ]
+        ]
+      },
+      "cnn_px4": {
+        "per_class": {
+          "normal": {
+            "precision": 0.8031753362969806,
+            "recall": 0.9984927652733119,
+            "f1": 0.8902469459713699,
+            "support": 69664
+          },
+          "jammed": {
+            "precision": 0.9735599622285175,
+            "recall": 0.35151721786566653,
+            "f1": 0.5165330661322646,
+            "support": 5866
+          },
+          "spoofed": {
+            "precision": 0.9826191189691339,
+            "recall": 0.19836660617059892,
+            "f1": 0.3300951326320028,
+            "support": 16530
+          }
+        },
+        "macro_f1": 0.5789583815785457,
+        "accuracy": 0.8135998262003041,
+        "confusion": [
+          [
+            69559,
+            56,
+            49
+          ],
+          [
+            3795,
+            2062,
+            9
+          ],
+          [
+            13251,
+            0,
+            3279
+          ]
+        ]
+      },
+      "gbm_full@argmax": {
+        "per_class": {
+          "normal": {
+            "precision": 0.9592729575316247,
+            "recall": 0.9568356683509417,
+            "f1": 0.9580527628259948,
+            "support": 69664
+          },
+          "jammed": {
+            "precision": 0.9495573743110072,
+            "recall": 0.969144220934197,
+            "f1": 0.9592508225765629,
+            "support": 5866
+          },
+          "spoofed": {
+            "precision": 0.8331725551670083,
+            "recall": 0.8359951603145795,
+            "f1": 0.834581471192173,
+            "support": 16530
+          }
+        },
+        "macro_f1": 0.9172950188649103,
+        "accuracy": 0.9359222246361069,
+        "confusion": [
+          [
+            66657,
+            254,
+            2753
+          ],
+          [
+            167,
+            5685,
+            14
+          ],
+          [
+            2663,
+            48,
+            13819
+          ]
+        ]
+      },
+      "logreg_full@argmax": {
+        "per_class": {
+          "normal": {
+            "precision": 0.9269264756271303,
+            "recall": 0.7378129306384933,
+            "f1": 0.8216281021460257,
+            "support": 69664
+          },
+          "jammed": {
+            "precision": 0.8637045932152507,
+            "recall": 0.9809069212410502,
+            "f1": 0.9185823754789272,
+            "support": 5866
+          },
+          "spoofed": {
+            "precision": 0.41339700136908536,
+            "recall": 0.7489413188142771,
+            "f1": 0.5327366224153882,
+            "support": 16530
+          }
+        },
+        "macro_f1": 0.7576490333467802,
+        "accuracy": 0.7553008907234412,
+        "confusion": [
+          [
+            51399,
+            707,
+            17558
+          ],
+          [
+            103,
+            5754,
+            9
+          ],
+          [
+            3949,
+            201,
+            12380
+          ]
+        ]
+      },
+      "cnn_full@argmax": {
+        "per_class": {
+          "normal": {
+            "precision": 0.9587989890069735,
+            "recall": 0.9039389067524116,
+            "f1": 0.9305610970726013,
+            "support": 69664
+          },
+          "jammed": {
+            "precision": 0.8766788766788767,
+            "recall": 0.9792021820661438,
+            "f1": 0.9251087131583186,
+            "support": 5866
+          },
+          "spoofed": {
+            "precision": 0.6934947049924357,
+            "recall": 0.8319419237749546,
+            "f1": 0.7564356435643564,
+            "support": 16530
+          }
+        },
+        "macro_f1": 0.8707018179317588,
+        "accuracy": 0.8958070823376059,
+        "confusion": [
+          [
+            62972,
+            629,
+            6063
+          ],
+          [
+            107,
+            5744,
+            15
+          ],
+          [
+            2599,
+            179,
+            13752
+          ]
+        ]
+      },
+      "gbm_px4@argmax": {
+        "per_class": {
+          "normal": {
+            "precision": 0.9392396067748431,
+            "recall": 0.7968247588424437,
+            "f1": 0.8621908127208481,
+            "support": 69664
+          },
+          "jammed": {
+            "precision": 0.476975433372328,
+            "recall": 0.7645755199454484,
+            "f1": 0.5874647979566442,
+            "support": 5866
+          },
+          "spoofed": {
+            "precision": 0.5797249108507386,
+            "recall": 0.8261343012704174,
+            "f1": 0.681335129471636,
+            "support": 16530
+          }
+        },
+        "macro_f1": 0.7103302467163761,
+        "accuracy": 0.800032587442972,
+        "confusion": [
+          [
+            55510,
+            4479,
+            9675
+          ],
+          [
+            1156,
+            4485,
+            225
+          ],
+          [
+            2435,
+            439,
+            13656
+          ]
+        ]
+      },
+      "logreg_px4@argmax": {
+        "per_class": {
+          "normal": {
+            "precision": 0.9113917948223497,
+            "recall": 0.5427480477721636,
+            "f1": 0.6803418803418804,
+            "support": 69664
+          },
+          "jammed": {
+            "precision": 0.3251538582925675,
+            "recall": 0.7025230139788612,
+            "f1": 0.4445523193096009,
+            "support": 5866
+          },
+          "spoofed": {
+            "precision": 0.3353825857519789,
+            "recall": 0.7689655172413793,
+            "f1": 0.46705860738563293,
+            "support": 16530
+          }
+        },
+        "macro_f1": 0.530650935679038,
+        "accuracy": 0.593547686291549,
+        "confusion": [
+          [
+            37810,
+            7527,
+            24327
+          ],
+          [
+            883,
+            4121,
+            862
+          ],
+          [
+            2793,
+            1026,
+            12711
+          ]
+        ]
+      },
+      "cnn_px4@argmax": {
+        "per_class": {
+          "normal": {
+            "precision": 0.9420228755773884,
+            "recall": 0.7377268029398254,
+            "f1": 0.8274512960875865,
+            "support": 69664
+          },
+          "jammed": {
+            "precision": 0.4409049406513138,
+            "recall": 0.7408796454142517,
+            "f1": 0.5528207085161865,
+            "support": 5866
+          },
+          "spoofed": {
+            "precision": 0.5264223966433971,
+            "recall": 0.8804597701149425,
+            "f1": 0.6588949000611177,
+            "support": 16530
+          }
+        },
+        "macro_f1": 0.6797223015549636,
+        "accuracy": 0.7635563762763415,
+        "confusion": [
+          [
+            51393,
+            5391,
+            12880
+          ],
+          [
+            1307,
+            4346,
+            213
+          ],
+          [
+            1856,
+            120,
+            14554
+          ]
+        ]
+      }
+    },
+    "streaming": {
+      "gbm_full": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 55,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 2.5615483136473602,
+            "flights_with_alarm_frac": 0.07853403141361257
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 0.9904761904761905,
+              "median_sec": 0.75,
+              "p90_sec": 7.650000000000003
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.8884758364312267,
+              "median_sec": 0.7999999999999972,
+              "p90_sec": 27.220000000000002
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 24,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 1.1177665368643026,
+            "flights_with_alarm_frac": 0.04450261780104712
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 0.9904761904761905,
+              "median_sec": 2.6999999999999957,
+              "p90_sec": 12.27
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.8587360594795539,
+              "median_sec": 1.0,
+              "p90_sec": 29.700000000000003
+            }
+          }
+        }
+      },
+      "logreg_full": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 56,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 2.6081219193500393,
+            "flights_with_alarm_frac": 0.11518324607329843
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 0.9428571428571428,
+              "median_sec": 1.5999999999999943,
+              "p90_sec": 10.299999999999986
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.42379182156133827,
+              "median_sec": 25.599999999999994,
+              "p90_sec": 94.10000000000001
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 14,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 0.6520304798375098,
+            "flights_with_alarm_frac": 0.031413612565445025
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 0.9333333333333333,
+              "median_sec": 3.4999999999999964,
+              "p90_sec": 12.299999999999997
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.35315985130111527,
+              "median_sec": 29.700000000000003,
+              "p90_sec": 106.90000000000009
+            }
+          }
+        }
+      },
+      "cnn_full": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 74,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 3.4464468219982662,
+            "flights_with_alarm_frac": 0.07329842931937172
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 0.9619047619047619,
+              "median_sec": 1.5,
+              "p90_sec": 8.400000000000006
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.828996282527881,
+              "median_sec": 0.7999999999999972,
+              "p90_sec": 32.220000000000006
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 26,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 1.2109137482696612,
+            "flights_with_alarm_frac": 0.03926701570680628
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 0.9619047619047619,
+              "median_sec": 3.599999999999966,
+              "p90_sec": 10.900000000000006
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.7360594795539034,
+              "median_sec": 0.7999999999999972,
+              "p90_sec": 37.480000000000004
+            }
+          }
+        }
+      },
+      "gbm_px4": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 53,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 2.4684011022420016,
+            "flights_with_alarm_frac": 0.06282722513089005
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 0.6571428571428571,
+              "median_sec": 8.5,
+              "p90_sec": 48.70000000000002
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.5947955390334573,
+              "median_sec": 14.950000000000001,
+              "p90_sec": 58.11999999999999
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 14,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 0.6520304798375098,
+            "flights_with_alarm_frac": 0.01832460732984293
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 0.580952380952381,
+              "median_sec": 10.900000000000006,
+              "p90_sec": 92.2
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.49070631970260226,
+              "median_sec": 27.75,
+              "p90_sec": 76.58000000000004
+            }
+          }
+        }
+      },
+      "logreg_px4": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 103,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 4.7970813873759655,
+            "flights_with_alarm_frac": 0.193717277486911
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 0.5904761904761905,
+              "median_sec": 13.400000000000002,
+              "p90_sec": 109.21999999999996
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.24907063197026022,
+              "median_sec": 54.400000000000006,
+              "p90_sec": 118.55999999999995
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 23,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 1.0711929311616233,
+            "flights_with_alarm_frac": 0.049738219895287955
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 0.5619047619047619,
+              "median_sec": 17.699999999999996,
+              "p90_sec": 118.52000000000002
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.17843866171003717,
+              "median_sec": 64.5,
+              "p90_sec": 113.07999999999997
+            }
+          }
+        }
+      },
+      "cnn_px4": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 70,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 3.2601523991875494,
+            "flights_with_alarm_frac": 0.07853403141361257
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 0.6285714285714286,
+              "median_sec": 10.299999999999997,
+              "p90_sec": 71.45
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.5724907063197026,
+              "median_sec": 21.049999999999997,
+              "p90_sec": 65.34
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 5,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 0.23286802851339639,
+            "flights_with_alarm_frac": 0.007853403141361256
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 0.580952380952381,
+              "median_sec": 16.0,
+              "p90_sec": 97.2
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.4163568773234201,
+              "median_sec": 29.25,
+              "p90_sec": 62.06000000000001
+            }
+          }
+        }
+      },
+      "gbm_full@argmax": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 757,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 35.25621951692821,
+            "flights_with_alarm_frac": 0.5523560209424084
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 1.0,
+              "median_sec": 0.6999999999999957,
+              "p90_sec": 4.900000000000006
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.9776951672862454,
+              "median_sec": 0.6999999999999886,
+              "p90_sec": 10.599999999999994
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 289,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 13.45977204807431,
+            "flights_with_alarm_frac": 0.3324607329842932
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 1.0,
+              "median_sec": 2.5999999999999943,
+              "p90_sec": 7.680000000000005
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.9739776951672863,
+              "median_sec": 0.7999999999999972,
+              "p90_sec": 17.170000000000005
+            }
+          }
+        }
+      },
+      "logreg_full@argmax": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 3529,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 164.35825452475515,
+            "flights_with_alarm_frac": 0.9528795811518325
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 1.0,
+              "median_sec": 0.6999999999999957,
+              "p90_sec": 5.219999999999989
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.9553903345724907,
+              "median_sec": 0.7999999999999972,
+              "p90_sec": 17.980000000000004
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 1794,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 83.55304863060663,
+            "flights_with_alarm_frac": 0.8612565445026178
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 1.0,
+              "median_sec": 2.5999999999999943,
+              "p90_sec": 7.219999999999989
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.929368029739777,
+              "median_sec": 1.0499999999999972,
+              "p90_sec": 25.64999999999999
+            }
+          }
+        }
+      },
+      "cnn_full@argmax": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 1553,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 72.32880965626092,
+            "flights_with_alarm_frac": 0.7120418848167539
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 1.0,
+              "median_sec": 1.1999999999999957,
+              "p90_sec": 4.5200000000000005
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.9814126394052045,
+              "median_sec": 0.5999999999999943,
+              "p90_sec": 11.930000000000009
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 540,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 25.149747079446808,
+            "flights_with_alarm_frac": 0.4869109947643979
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 1.0,
+              "median_sec": 3.1999999999999957,
+              "p90_sec": 6.780000000000004
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.9702602230483272,
+              "median_sec": 0.6999999999999957,
+              "p90_sec": 26.299999999999997
+            }
+          }
+        }
+      },
+      "gbm_px4@argmax": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 3200,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 149.0355382485737,
+            "flights_with_alarm_frac": 0.9502617801047121
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 0.9333333333333333,
+              "median_sec": 2.6499999999999986,
+              "p90_sec": 26.779999999999994
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.9925650557620818,
+              "median_sec": 0.6999999999999957,
+              "p90_sec": 10.440000000000005
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 1446,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 67.34543384607423,
+            "flights_with_alarm_frac": 0.8534031413612565
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 0.8952380952380953,
+              "median_sec": 5.299999999999976,
+              "p90_sec": 37.580000000000005
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.9814126394052045,
+              "median_sec": 0.9999999999999929,
+              "p90_sec": 17.930000000000017
+            }
+          }
+        }
+      },
+      "logreg_px4@argmax": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 5630,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 262.20940010608433,
+            "flights_with_alarm_frac": 0.9973821989528796
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 0.9714285714285714,
+              "median_sec": 2.8000000000000007,
+              "p90_sec": 22.579999999999995
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.9962825278810409,
+              "median_sec": 0.6999999999999957,
+              "p90_sec": 6.089999999999998
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 3686,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 171.6703106200758,
+            "flights_with_alarm_frac": 0.9895287958115183
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 0.9142857142857143,
+              "median_sec": 5.050000000000004,
+              "p90_sec": 23.400000000000002
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.9925650557620818,
+              "median_sec": 1.3000000000000114,
+              "p90_sec": 11.759999999999998
+            }
+          }
+        }
+      },
+      "cnn_px4@argmax": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 4618,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 215.0769111349729,
+            "flights_with_alarm_frac": 0.9581151832460733
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 0.8761904761904762,
+              "median_sec": 2.1500000000000057,
+              "p90_sec": 34.00000000000004
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.9962825278810409,
+              "median_sec": 0.6999999999999886,
+              "p90_sec": 7.790000000000005
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 1629,
+            "flight_hours": 21.47138888888889,
+            "per_flight_hour": 75.86840368966455,
+            "flights_with_alarm_frac": 0.8664921465968587
+          },
+          "latency": {
+            "jammed": {
+              "flights": 105,
+              "detected_frac": 0.8380952380952381,
+              "median_sec": 5.849999999999998,
+              "p90_sec": 37.24999999999999
+            },
+            "spoofed": {
+              "flights": 269,
+              "detected_frac": 0.9851301115241635,
+              "median_sec": 0.8000000000000114,
+              "p90_sec": 13.599999999999994
+            }
+          }
+        }
+      }
+    }
+  },
+  "ood": {
+    "flights": 2000,
+    "clean_windows": 106557,
+    "windows": {
+      "gbm_full": {
+        "per_class": {
+          "normal": {
+            "precision": 0.9168507710401073,
+            "recall": 0.991018390913843,
+            "f1": 0.9524929632949478,
+            "support": 84172
+          },
+          "jammed": {
+            "precision": 0.978259283577734,
+            "recall": 0.9663447679446526,
+            "f1": 0.9722655258673821,
+            "support": 13876
+          },
+          "spoofed": {
+            "precision": 0.7549491706795077,
+            "recall": 0.1658244212010812,
+            "f1": 0.27192137213335904,
+            "support": 8509
+          }
+        },
+        "macro_f1": 0.7322266204318963,
+        "accuracy": 0.9219103390673536,
+        "confusion": [
+          [
+            83416,
+            298,
+            458
+          ],
+          [
+            467,
+            13409,
+            0
+          ],
+          [
+            7098,
+            0,
+            1411
+          ]
+        ]
+      },
+      "logreg_full": {
+        "per_class": {
+          "normal": {
+            "precision": 0.9009202587142423,
+            "recall": 0.9862899776647817,
+            "f1": 0.9416742286751362,
+            "support": 84172
+          },
+          "jammed": {
+            "precision": 0.9682027987398344,
+            "recall": 0.9523637936004612,
+            "f1": 0.9602179836512261,
+            "support": 13876
+          },
+          "spoofed": {
+            "precision": 0.03289473684210526,
+            "recall": 0.0029380655776236925,
+            "f1": 0.005394325169921243,
+            "support": 8509
+          }
+        },
+        "macro_f1": 0.6357621791654279,
+        "accuracy": 0.903347504152707,
+        "confusion": [
+          [
+            83018,
+            419,
+            735
+          ],
+          [
+            661,
+            13215,
+            0
+          ],
+          [
+            8469,
+            15,
+            25
+          ]
+        ]
+      },
+      "cnn_full": {
+        "per_class": {
+          "normal": {
+            "precision": 0.9143711248892825,
+            "recall": 0.9811576296155491,
+            "f1": 0.946587809183229,
+            "support": 84172
+          },
+          "jammed": {
+            "precision": 0.9407843962674525,
+            "recall": 0.9663447679446526,
+            "f1": 0.9533932951757972,
+            "support": 13876
+          },
+          "spoofed": {
+            "precision": 0.6199596774193549,
+            "recall": 0.14455282641908568,
+            "f1": 0.23444200895835318,
+            "support": 8509
+          }
+        },
+        "macro_f1": 0.7114743711057931,
+        "accuracy": 0.91242245934101,
+        "confusion": [
+          [
+            82586,
+            833,
+            753
+          ],
+          [
+            466,
+            13409,
+            1
+          ],
+          [
+            7268,
+            11,
+            1230
+          ]
+        ]
+      },
+      "gbm_px4": {
+        "per_class": {
+          "normal": {
+            "precision": 0.8417129039702208,
+            "recall": 0.996661597680939,
+            "f1": 0.9126572707640925,
+            "support": 84172
+          },
+          "jammed": {
+            "precision": 0.9955024813895782,
+            "recall": 0.4625972902853848,
+            "f1": 0.6316669946860854,
+            "support": 13876
+          },
+          "spoofed": {
+            "precision": 0.38235294117647056,
+            "recall": 0.01986132330473616,
+            "f1": 0.037761144006256284,
+            "support": 8509
+          }
+        },
+        "macro_f1": 0.5273618031521446,
+        "accuracy": 0.8491136199405013,
+        "confusion": [
+          [
+            83891,
+            28,
+            253
+          ],
+          [
+            7437,
+            6419,
+            20
+          ],
+          [
+            8339,
+            1,
+            169
+          ]
+        ]
+      },
+      "logreg_px4": {
+        "per_class": {
+          "normal": {
+            "precision": 0.8352018617828595,
+            "recall": 0.9806467708976857,
+            "f1": 0.9020994306073158,
+            "support": 84172
+          },
+          "jammed": {
+            "precision": 0.9572304712717883,
+            "recall": 0.42742865379071776,
+            "f1": 0.5909724990035871,
+            "support": 13876
+          },
+          "spoofed": {
+            "precision": 0.07380796864794252,
+            "recall": 0.01328005641085909,
+            "f1": 0.02250996015936255,
+            "support": 8509
+          }
+        },
+        "macro_f1": 0.5051939632567551,
+        "accuracy": 0.8313578648047524,
+        "confusion": [
+          [
+            82543,
+            257,
+            1372
+          ],
+          [
+            7899,
+            5931,
+            46
+          ],
+          [
+            8388,
+            8,
+            113
+          ]
+        ]
+      },
+      "cnn_px4": {
+        "per_class": {
+          "normal": {
+            "precision": 0.8316679401053811,
+            "recall": 0.9957349237276054,
+            "f1": 0.906336341369783,
+            "support": 84172
+          },
+          "jammed": {
+            "precision": 0.9889546351084813,
+            "recall": 0.3613433266070914,
+            "f1": 0.5292937823287237,
+            "support": 13876
+          },
+          "spoofed": {
+            "precision": 0.4915492957746479,
+            "recall": 0.04101539546362675,
+            "f1": 0.07571320099793905,
+            "support": 8509
+          }
+        },
+        "macro_f1": 0.5037811082321486,
+        "accuracy": 0.8368854228253423,
+        "confusion": [
+          [
+            83813,
+            56,
+            303
+          ],
+          [
+            8804,
+            5014,
+            58
+          ],
+          [
+            8160,
+            0,
+            349
+          ]
+        ]
+      },
+      "gbm_full@argmax": {
+        "per_class": {
+          "normal": {
+            "precision": 0.9466595020598245,
+            "recall": 0.941857149645963,
+            "f1": 0.9442522198467099,
+            "support": 84172
+          },
+          "jammed": {
+            "precision": 0.93836417417624,
+            "recall": 0.983064283655232,
+            "f1": 0.960194277267448,
+            "support": 13876
+          },
+          "spoofed": {
+            "precision": 0.5155287009063444,
+            "recall": 0.5013515101657069,
+            "f1": 0.5083412774070544,
+            "support": 8509
+          }
+        },
+        "macro_f1": 0.8042625915070708,
+        "accuracy": 0.9120470733973366,
+        "confusion": [
+          [
+            79278,
+            892,
+            4002
+          ],
+          [
+            228,
+            13641,
+            7
+          ],
+          [
+            4239,
+            4,
+            4266
+          ]
+        ]
+      },
+      "logreg_full@argmax": {
+        "per_class": {
+          "normal": {
+            "precision": 0.9639559418494357,
+            "recall": 0.5916100365917407,
+            "f1": 0.7332199571526382,
+            "support": 84172
+          },
+          "jammed": {
+            "precision": 0.8258328814988855,
+            "recall": 0.9878927644854425,
+            "f1": 0.8996226415094339,
+            "support": 13876
+          },
+          "spoofed": {
+            "precision": 0.17337267291574193,
+            "recall": 0.7803502174168527,
+            "f1": 0.28371218595111947,
+            "support": 8509
+          }
+        },
+        "macro_f1": 0.6388515948710638,
+        "accuracy": 0.6582861754741594,
+        "confusion": [
+          [
+            49797,
+            2725,
+            31650
+          ],
+          [
+            159,
+            13708,
+            9
+          ],
+          [
+            1703,
+            166,
+            6640
+          ]
+        ]
+      },
+      "cnn_full@argmax": {
+        "per_class": {
+          "normal": {
+            "precision": 0.9590030446788926,
+            "recall": 0.8045430784583947,
+            "f1": 0.8750088831749436,
+            "support": 84172
+          },
+          "jammed": {
+            "precision": 0.8183599548720385,
+            "recall": 0.9932257134620929,
+            "f1": 0.8973532571540189,
+            "support": 13876
+          },
+          "spoofed": {
+            "precision": 0.29082247002774725,
+            "recall": 0.6528381713479845,
+            "f1": 0.40239043824701193,
+            "support": 8509
+          }
+        },
+        "macro_f1": 0.7249175261919915,
+        "accuracy": 0.8169993524592472,
+        "confusion": [
+          [
+            67720,
+            2935,
+            13517
+          ],
+          [
+            65,
+            13782,
+            29
+          ],
+          [
+            2830,
+            124,
+            5555
+          ]
+        ]
+      },
+      "gbm_px4@argmax": {
+        "per_class": {
+          "normal": {
+            "precision": 0.9335019617424297,
+            "recall": 0.7716817944209475,
+            "f1": 0.8449135951818826,
+            "support": 84172
+          },
+          "jammed": {
+            "precision": 0.5957496496964035,
+            "recall": 0.735370423753243,
+            "f1": 0.6582376467552574,
+            "support": 13876
+          },
+          "spoofed": {
+            "precision": 0.31393591293833134,
+            "recall": 0.7322834645669292,
+            "f1": 0.43946820890785343,
+            "support": 8509
+          }
+        },
+        "macro_f1": 0.6475398169483312,
+        "accuracy": 0.763807164240735,
+        "confusion": [
+          [
+            64954,
+            6396,
+            12822
+          ],
+          [
+            2877,
+            10204,
+            795
+          ],
+          [
+            1750,
+            528,
+            6231
+          ]
+        ]
+      },
+      "logreg_px4@argmax": {
+        "per_class": {
+          "normal": {
+            "precision": 0.9257267555139895,
+            "recall": 0.42334743144988835,
+            "f1": 0.5809970244160926,
+            "support": 84172
+          },
+          "jammed": {
+            "precision": 0.5018919659994516,
+            "recall": 0.6595560680311329,
+            "f1": 0.570022733642677,
+            "support": 13876
+          },
+          "spoofed": {
+            "precision": 0.13751028517529953,
+            "recall": 0.8052650135151016,
+            "f1": 0.23490692173197572,
+            "support": 8509
+          }
+        },
+        "macro_f1": 0.4619755599302484,
+        "accuracy": 0.4846044839850972,
+        "confusion": [
+          [
+            35634,
+            8291,
+            40247
+          ],
+          [
+            1994,
+            9152,
+            2730
+          ],
+          [
+            865,
+            792,
+            6852
+          ]
+        ]
+      },
+      "cnn_px4@argmax": {
+        "per_class": {
+          "normal": {
+            "precision": 0.929434671679871,
+            "recall": 0.6578434633844984,
+            "f1": 0.7704037621392993,
+            "support": 84172
+          },
+          "jammed": {
+            "precision": 0.5649648763759058,
+            "recall": 0.7360910925338714,
+            "f1": 0.6392739790330152,
+            "support": 13876
+          },
+          "spoofed": {
+            "precision": 0.2320946647290845,
+            "recall": 0.7883417557879892,
+            "f1": 0.3586111036860816,
+            "support": 8509
+          }
+        },
+        "macro_f1": 0.5894296149527988,
+        "accuracy": 0.6784537852980095,
+        "confusion": [
+          [
+            55372,
+            7557,
+            21243
+          ],
+          [
+            2711,
+            10214,
+            951
+          ],
+          [
+            1493,
+            308,
+            6708
+          ]
+        ]
+      }
+    },
+    "streaming": {
+      "gbm_full": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 146,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 5.374947590170472,
+            "flights_with_alarm_frac": 0.09974424552429667
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 1.0,
+              "median_sec": 0.8999999999999986,
+              "p90_sec": 8.399999999999999
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.3469879518072289,
+              "median_sec": 2.25,
+              "p90_sec": 35.20000000000002
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 54,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 1.9879943141726406,
+            "flights_with_alarm_frac": 0.04859335038363171
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 0.9972451790633609,
+              "median_sec": 2.8999999999999986,
+              "p90_sec": 12.200000000000003
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.28433734939759037,
+              "median_sec": 2.1000000000000014,
+              "p90_sec": 30.62
+            }
+          }
+        }
+      },
+      "logreg_full": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 315,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 11.596633499340403,
+            "flights_with_alarm_frac": 0.35421994884910485
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 0.9917355371900827,
+              "median_sec": 1.5,
+              "p90_sec": 10.299999999999997
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.04578313253012048,
+              "median_sec": 29.099999999999994,
+              "p90_sec": 59.93999999999998
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 22,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 0.8099236094777424,
+            "flights_with_alarm_frac": 0.028132992327365727
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 0.9834710743801653,
+              "median_sec": 3.3999999999999986,
+              "p90_sec": 12.299999999999997
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.012048192771084338,
+              "median_sec": 40.900000000000006,
+              "p90_sec": 56.24
+            }
+          }
+        }
+      },
+      "cnn_full": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 287,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 10.565821632732368,
+            "flights_with_alarm_frac": 0.1278772378516624
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 0.9944903581267218,
+              "median_sec": 1.7999999999999972,
+              "p90_sec": 8.5
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.3253012048192771,
+              "median_sec": 1.0,
+              "p90_sec": 36.38
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 88,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 3.23969443791097,
+            "flights_with_alarm_frac": 0.056265984654731455
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 0.9889807162534435,
+              "median_sec": 3.8000000000000043,
+              "p90_sec": 10.62
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.23373493975903614,
+              "median_sec": 0.9000000000000057,
+              "p90_sec": 41.220000000000006
+            }
+          }
+        }
+      },
+      "gbm_px4": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 107,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 3.9391739188235655,
+            "flights_with_alarm_frac": 0.06777493606138107
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 0.650137741046832,
+              "median_sec": 8.799999999999997,
+              "p90_sec": 25.299999999999997
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.10843373493975904,
+              "median_sec": 18.400000000000006,
+              "p90_sec": 55.10000000000001
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 34,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 1.2517001237383292,
+            "flights_with_alarm_frac": 0.028132992327365727
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 0.5895316804407713,
+              "median_sec": 11.049999999999997,
+              "p90_sec": 24.94000000000002
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.05783132530120482,
+              "median_sec": 15.0,
+              "p90_sec": 63.0
+            }
+          }
+        }
+      },
+      "logreg_px4": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 707,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 26.027999631852904,
+            "flights_with_alarm_frac": 0.5946291560102301
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 0.6418732782369146,
+              "median_sec": 9.999999999999996,
+              "p90_sec": 30.34000000000003
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.10602409638554217,
+              "median_sec": 20.0,
+              "p90_sec": 63.56000000000002
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 117,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 4.307321014040721,
+            "flights_with_alarm_frac": 0.12020460358056266
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 0.5785123966942148,
+              "median_sec": 12.099999999999994,
+              "p90_sec": 27.40999999999998
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.05783132530120482,
+              "median_sec": 19.150000000000006,
+              "p90_sec": 37.690000000000005
+            }
+          }
+        }
+      },
+      "cnn_px4": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 208,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 7.6574595805168375,
+            "flights_with_alarm_frac": 0.1265984654731458
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 0.6391184573002755,
+              "median_sec": 10.099999999999994,
+              "p90_sec": 33.110000000000014
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.2,
+              "median_sec": 14.400000000000006,
+              "p90_sec": 46.35999999999999
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 35,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 1.288514833260045,
+            "flights_with_alarm_frac": 0.03836317135549872
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 0.5482093663911846,
+              "median_sec": 12.400000000000006,
+              "p90_sec": 36.90000000000001
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.10120481927710843,
+              "median_sec": 22.4,
+              "p90_sec": 50.56
+            }
+          }
+        }
+      },
+      "gbm_full@argmax": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 1273,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 46.86512522114391,
+            "flights_with_alarm_frac": 0.5677749360613811
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 1.0,
+              "median_sec": 0.7999999999999972,
+              "p90_sec": 5.880000000000005
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.7710843373493976,
+              "median_sec": 0.9000000000000021,
+              "p90_sec": 23.599999999999994
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 509,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 18.73868714655322,
+            "flights_with_alarm_frac": 0.2826086956521739
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 1.0,
+              "median_sec": 2.799999999999997,
+              "p90_sec": 8.200000000000001
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.6795180722891566,
+              "median_sec": 0.9000000000000057,
+              "p90_sec": 28.940000000000005
+            }
+          }
+        }
+      },
+      "logreg_full@argmax": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 5100,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 187.7550185607494,
+            "flights_with_alarm_frac": 0.9923273657289002
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 1.0,
+              "median_sec": 0.7999999999999972,
+              "p90_sec": 5.680000000000003
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.946987951807229,
+              "median_sec": 0.5999999999999943,
+              "p90_sec": 6.680000000000005
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 2897,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 106.65221348441,
+            "flights_with_alarm_frac": 0.8951406649616368
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 1.0,
+              "median_sec": 2.799999999999997,
+              "p90_sec": 7.680000000000003
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.9156626506024096,
+              "median_sec": 0.7000000000000028,
+              "p90_sec": 12.010000000000002
+            }
+          }
+        }
+      },
+      "cnn_full@argmax": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 3475,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 127.93111558796159,
+            "flights_with_alarm_frac": 0.8107416879795396
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 1.0,
+              "median_sec": 1.2999999999999972,
+              "p90_sec": 4.399999999999999
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.8722891566265061,
+              "median_sec": 0.7000000000000028,
+              "p90_sec": 12.17
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 1294,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 47.63823412109994,
+            "flights_with_alarm_frac": 0.6099744245524297
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 0.9972451790633609,
+              "median_sec": 3.299999999999997,
+              "p90_sec": 6.399999999999999
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.8024096385542169,
+              "median_sec": 0.7000000000000028,
+              "p90_sec": 19.940000000000005
+            }
+          }
+        }
+      },
+      "gbm_px4@argmax": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 4999,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 184.03673289905612,
+            "flights_with_alarm_frac": 0.969309462915601
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 0.953168044077135,
+              "median_sec": 3.4499999999999975,
+              "p90_sec": 9.749999999999996
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.9012048192771084,
+              "median_sec": 0.6499999999999986,
+              "p90_sec": 8.149999999999997
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 2238,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 82.39131990959943,
+            "flights_with_alarm_frac": 0.782608695652174
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 0.9118457300275482,
+              "median_sec": 6.099999999999994,
+              "p90_sec": 15.899999999999999
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.8602409638554217,
+              "median_sec": 0.7000000000000028,
+              "p90_sec": 11.940000000000007
+            }
+          }
+        }
+      },
+      "logreg_px4@argmax": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 6066,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 223.31802795872662,
+            "flights_with_alarm_frac": 0.9987212276214834
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 0.9559228650137741,
+              "median_sec": 3.0999999999999943,
+              "p90_sec": 19.320000000000007
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.9686746987951808,
+              "median_sec": 0.5999999999999943,
+              "p90_sec": 2.8900000000000032
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 4860,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 178.91948827553765,
+            "flights_with_alarm_frac": 0.9808184143222506
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 0.931129476584022,
+              "median_sec": 5.999999999999998,
+              "p90_sec": 24.520000000000003
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.9493975903614458,
+              "median_sec": 0.7000000000000028,
+              "p90_sec": 5.600000000000004
+            }
+          }
+        }
+      },
+      "cnn_px4@argmax": {
+        "persistence_1": {
+          "false_alarms": {
+            "alarms": 7252,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 266.9802734514813,
+            "flights_with_alarm_frac": 0.9757033248081841
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 0.9449035812672176,
+              "median_sec": 3.0999999999999943,
+              "p90_sec": 11.440000000000001
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.944578313253012,
+              "median_sec": 0.6000000000000085,
+              "p90_sec": 4.089999999999998
+            }
+          }
+        },
+        "persistence_3": {
+          "false_alarms": {
+            "alarms": 2682,
+            "flight_hours": 27.163055555555555,
+            "per_flight_hour": 98.73705093724115,
+            "flights_with_alarm_frac": 0.887468030690537
+          },
+          "latency": {
+            "jammed": {
+              "flights": 363,
+              "detected_frac": 0.8980716253443526,
+              "median_sec": 6.849999999999998,
+              "p90_sec": 19.45
+            },
+            "spoofed": {
+              "flights": 415,
+              "detected_frac": 0.8771084337349397,
+              "median_sec": 0.7000000000000028,
+              "p90_sec": 8.67
+            }
+          }
+        }
+      }
+    }
+  },
+  "seed_sec": 653.8
+}

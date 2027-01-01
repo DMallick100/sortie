@@ -45,12 +45,12 @@ def _v1_rate(metrics: dict, split: str, model: str) -> dict:
 def _bar(ax, x: float, cell: dict | None, color: str, width: float) -> None:
     if not cell or cell.get("mean") is None:
         return
-    value = max(cell["mean"], RATE_FLOOR)
+    value = top = max(cell["mean"], RATE_FLOOR)
     ax.bar(x, value, width=width, color=color)
     if "ci_low" in cell:
-        low, high = max(cell["ci_low"], RATE_FLOOR), max(cell["ci_high"], RATE_FLOOR)
-        ax.plot([x, x], [low, high], color="black", linewidth=1)
-    ax.text(x, value * 1.15, f"{cell['mean']:.1f}", ha="center", va="bottom", fontsize=7)
+        low, top = max(cell["ci_low"], RATE_FLOOR), max(cell["ci_high"], value)
+        ax.plot([x, x], [low, top], color="black", linewidth=1)
+    ax.text(x, top * 1.12, f"{cell['mean']:.1f}", ha="center", va="bottom", fontsize=7)
 
 
 def false_alarm_figure(results: dict, path: Path) -> None:
@@ -77,7 +77,8 @@ def false_alarm_figure(results: dict, path: Path) -> None:
         ax.set_yscale("log")
     axes[0].set_ylabel("false alarms per flight-hour (log)")
     axes[0].bar(0, 0, color=V1_COLOR, label="milestone 1")
-    axes[0].bar(0, 0, color=V2_COLOR, label="round 2 (5 seeds)")
+    axes[0].bar(0, 0, color=V2_COLOR, label="round 2 (5 seeds, 1/h budget in sim)")
+    axes[0].set_ylim(RATE_FLOOR / 2, 600)
     axes[0].legend(fontsize=7, loc="upper left")
     fig.tight_layout()
     fig.savefig(path, dpi=DPI)
@@ -138,7 +139,7 @@ def realism_figure(realism: dict, path: Path) -> None:
     ax.plot([], [], "o", color=V1_COLOR, label="sim, milestone 1")
     ax.plot([], [], "D", color=V2_COLOR, label="sim, round 2")
     ax.plot([], [], "|", color=REAL_COLOR, markersize=12, label="real logs (5 development)")
-    ax.legend(fontsize=7, loc="lower right")
+    ax.legend(fontsize=7, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=3, frameon=False)
     ax.invert_yaxis()
     fig.tight_layout()
     fig.savefig(path, dpi=DPI)
