@@ -1,17 +1,20 @@
-"""IMU and air-data models: error statistics match the documented spec."""
+"""IMU model: error statistics match the documented spec."""
 
 import math
 
 import numpy as np
 import pytest
-from sensor_fixtures import SPEED_MPS, rng, straight_truth
+from sensor_fixtures import rng, straight_truth
 
-from sortie.sensors.air_data import AirDataSpec, simulate_air_data
 from sortie.sensors.imu import ImuSpec, simulate_imu
 from sortie.sensors.truth import GRAVITY_MPS2, SENSOR_RATE_HZ
 
 QUIET_BIAS = ImuSpec(
-    accel_bias_sigma=0.0, accel_bias_walk=0.0, gyro_bias_sigma_dps=0.0, gyro_bias_walk_dps=0.0
+    accel_bias_sigma=0.0,
+    accel_bias_walk=0.0,
+    gyro_bias_sigma_dps=0.0,
+    gyro_bias_walk_dps=0.0,
+    tilt_error_deg=0.0,
 )
 
 
@@ -45,17 +48,10 @@ def test_scaled_imu_multiplies_every_term_and_validates():
         ImuSpec(accel_noise_density=-1.0)
 
 
-def test_air_data_noise_offsets_and_drift_stay_in_spec():
-    truth = straight_truth(600.0)
-    air = simulate_air_data(truth, AirDataSpec(), rng(3))
-    heading_error = air.mag_heading_deg - 90.0
-    assert abs(heading_error.mean()) <= AirDataSpec().mag_hard_iron_max_deg + 0.2
-    assert heading_error.std() == pytest.approx(AirDataSpec().mag_noise_deg, rel=0.05)
-    assert abs(air.airspeed_mps.mean() - SPEED_MPS) < SPEED_MPS * 0.03 + 0.2
-    baro_drift = air.baro_alt_m[-100:].mean() - air.baro_alt_m[:100].mean()
-    assert abs(baro_drift) <= AirDataSpec().baro_drift_max_mps * 600 + 0.2
-
-
-def test_air_data_spec_rejects_negative_terms():
-    with pytest.raises(ValueError):
-        AirDataSpec(baro_noise_m=-0.1)
+def test_attitude_error_leaks_gravity_into_the_horizontal_axes():
+    truth = straight_truth(900.0)
+    quiet = ImuSpec(**{k: 0.0 for k in vars(ImuSpec())} | {"tilt_error_deg": 1.0})
+    imu = simulate_imu(truth, quiet, rng(5))
+    expected = GRAVITY_MPS2 * math.sin(math.radians(1.0))  # 0.17 m/s^2 per degree
+    assert (imu.acc_n - truth.acc_n).std() == pytest.approx(expected, rel=0.25)
+    assert (imu.acc_d + GRAVITY_MPS2).std() == pytest.approx(0.0, abs=1e-9)

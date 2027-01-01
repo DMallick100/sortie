@@ -19,10 +19,8 @@ SPOOFER = Spoofer(
     drift_mps=3.0,
     drift_dir_deg=90.0,
     ramp_sec=10.0,
-    cn0_level_dbhz=48.0,
+    cn0_offset_db=5.0,
     cn0_spread_db=0.5,
-    num_sats=10,
-    hdop=0.8,
     noise_scale=0.3,
 )
 
@@ -77,6 +75,15 @@ def test_attack_parameters_are_validated():
     with pytest.raises(ValueError):
         Jammer(0, 0, 0, -40, 0, q_factor=0)
     with pytest.raises(ValueError):
-        Spoofer(0, 1, 0, 0, 45, 1, 10, 1, 1)  # zero ramp
+        Spoofer(on_sec=0, drift_mps=1, drift_dir_deg=0, ramp_sec=0)  # zero ramp
+    with pytest.raises(ValueError, match="scope"):
+        Spoofer(on_sec=0, drift_mps=1, drift_dir_deg=0, ramp_sec=5, scope="galileo")
     with pytest.raises(ValueError):
-        Spoofer(0, 1, 0, 5, 45, 1, 3, 1, 1)  # too few satellites
+        Spoofer(on_sec=0, drift_mps=1, drift_dir_deg=0, ramp_sec=5, sats_dropped=-1)
+
+
+def test_a_slower_chip_rate_gives_less_protection_against_the_same_interference():
+    js = np.array(30.0)
+    fast = effective_cn0_dbhz(np.array(44.0), js, 2.0, chip_rate_hz=2.046e6)
+    slow = effective_cn0_dbhz(np.array(44.0), js, 2.0, chip_rate_hz=0.511e6)
+    assert slow < effective_cn0_dbhz(np.array(44.0), js, 2.0) < fast

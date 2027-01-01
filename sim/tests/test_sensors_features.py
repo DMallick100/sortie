@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from sortie.sensors.channels import CHANNEL_INDEX
+from sortie.sensors.channels import CHANNEL_INDEX, HDOP_RATIO_CLIP
 from sortie.sensors.dataset import generate, window_index
 from sortie.sensors.features import CN0_FEATURES, FEATURE_NAMES, hand_features
 from sortie.sensors.scenario import JAMMED, NORMAL, SPOOFED
@@ -39,11 +39,30 @@ def test_spoofing_raises_the_velocity_residual():
 
 def test_window_without_any_fix_gets_finite_defaults():
     window = FLIGHTS[0].series[:100].copy()[None]
-    window[:, :, CHANNEL_INDEX["gnss_fix"]] = 0.0
+    window[:, :, CHANNEL_INDEX["gnss_valid"]] = 0.0
     features = hand_features(window)
     assert np.isfinite(features).all()
-    assert features[0, FEATURE_NAMES.index("fix_frac")] == 0.0
-    assert features[0, FEATURE_NAMES.index("hdop_avg")] == 25.0
+    assert features[0, FEATURE_NAMES.index("valid_frac")] == 0.0
+    assert features[0, FEATURE_NAMES.index("hdop_ratio_avg")] == HDOP_RATIO_CLIP
+    assert features[0, FEATURE_NAMES.index("imu_vel_resid_window")] == 0.0
+
+
+def test_no_feature_reads_the_absolute_satellite_count_or_hdop():
+    window = FLIGHTS[0].series[:100].copy()[None]
+    shifted = window.copy()
+    shifted[:, :, CHANNEL_INDEX["gnss_num_sats"]] += 30.0
+    shifted[:, :, CHANNEL_INDEX["gnss_hdop"]] *= 0.4
+    assert np.array_equal(hand_features(window), hand_features(shifted))
+
+
+def test_window_imu_check_sees_a_velocity_change_with_no_matching_acceleration():
+    window = np.zeros((1, 100, len(CHANNEL_INDEX)), dtype=np.float32)
+    window[:, :, CHANNEL_INDEX["gnss_valid"]] = 1.0
+    window[:, :, CHANNEL_INDEX["gnss_vel_n"]] = np.linspace(0.0, 3.0, 100)  # +3 m/s, IMU silent
+    col = FEATURE_NAMES.index("imu_vel_resid_window")
+    assert hand_features(window)[0, col] == pytest.approx(3.0 * 80 / 99, rel=0.02)
+    window[:, :, CHANNEL_INDEX["imu_acc_n"]] = 3.0 / 9.9  # the IMU felt it: consistent
+    assert hand_features(window)[0, col] < 0.05
 
 
 def test_rejects_wrong_shape():

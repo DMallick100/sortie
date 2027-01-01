@@ -6,9 +6,13 @@ import pytest
 from sortie.sensors.channels import (
     CHANNEL_INDEX,
     CHANNELS,
+    HDOP_RATIO_CLIP,
+    VALID_GUARD_SAMPLES,
     WIND_TAU_SEC,
     RawSensors,
     build_channels,
+    gnss_validity,
+    slow_baseline,
     wind_estimate,
 )
 
@@ -25,6 +29,7 @@ def _raw(**overrides) -> RawSensors:
         "num_sats": np.full(N, 10.0),
         "cn0_mean": np.full(N, 44.0),
         "cn0_std": np.full(N, 3.0),
+        "cn0_gap": np.zeros(N),
         "hdop": np.full(N, 1.0),
         "pos_n": 3.0 * t,
         "pos_e": 15.0 * t,
@@ -70,7 +75,9 @@ def test_no_fix_zeroes_gnss_motion_and_freezes_the_wind_estimate():
     gap = slice(500, 700)
     assert not channels[gap, CHANNEL_INDEX["gnss_vel_n"]].any()
     assert not channels[gap, CHANNEL_INDEX["gnss_dpos_e"]].any()
-    assert channels[700, CHANNEL_INDEX["gnss_dpos_e"]] == 0.0  # first sample back has no delta
+    back = 700 + VALID_GUARD_SAMPLES
+    assert channels[back, CHANNEL_INDEX["gnss_dpos_e"]] == 0.0  # first sample back has no delta
+    assert channels[back + 1, CHANNEL_INDEX["gnss_dpos_e"]] == pytest.approx(1.5)
     assert channels[gap, CHANNEL_INDEX["wind_est_n"]] == pytest.approx(3.0, abs=1e-4)
 
 
@@ -87,3 +94,74 @@ def test_bad_inputs_are_rejected():
         _raw(dt_sec=0.0)
     with pytest.raises(ValueError, match="NaN"):
         build_channels(_raw(baro_alt=np.full(N, np.nan)))
+
+
+def _col(channels: np.ndarray, name: str) -> np.ndarray:
+    return channels[:, CHANNEL_INDEX[name]]
+
+
+def test_hdop_spike_with_the_fix_flag_still_3d_is_masked_with_a_guard_band():
+    hdop = np.full(N, 0.5)
+    hdop[300:310] = 99.99  # the receiver's "no geometry" sentinel; fix flag untouched
+    raw = _raw(hdop=hdop)
+    valid = gnss_validity(raw)
+    bad = slice(300 - VALID_GUARD_SAMPLES, 310 + VALID_GUARD_SAMPLES)
+    assert not valid[bad].any() and valid[: bad.start].all() and valid[bad.stop :].all()
+    channels = build_channels(raw)
+    assert not _col(channels, "gnss_valid")[bad].any()
+    assert not _col(channels, "gnss_hdop")[bad].any()  # the sentinel never reaches a model
+    assert _col(channels, "gnss_hdop_ratio").max() == pytest.approx(1.0)
+    assert _col(channels, "wind_est_n")[305] == pytest.approx(3.0, abs=1e-4)  # frozen
+
+
+def test_impossible_position_jump_and_zero_satellites_are_invalid():
+    pos_n = 3.0 * np.arange(N) * DT
+    pos_n[400:405] -= 5.0e6  # latitude 0 for half a second
+    sats = np.full(N, 30.0)
+    sats[800] = 0.0
+    valid = gnss_validity(_raw(pos_n=pos_n, num_sats=sats))
+    assert not valid[398:407].any() and not valid[800]
+    channels = build_channels(_raw(pos_n=pos_n, num_sats=sats))
+    assert np.abs(_col(channels, "gnss_dpos_n")).max() < 1.0
+
+
+def test_nan_in_gnss_output_is_masked_not_propagated():
+    vel_n = np.full(N, 3.0)
+    vel_n[100] = np.nan
+    channels = build_channels(_raw(vel_n=vel_n))
+    assert np.isfinite(channels).all() and _col(channels, "gnss_valid")[100] == 0.0
+
+
+def test_ratio_channels_do_not_depend_on_the_absolute_satellite_count():
+    def with_sky(sats: float, hdop: float) -> np.ndarray:
+        count = np.full(N, sats)
+        count[600:] = sats * 0.5  # half the sky lost
+        dop = np.full(N, hdop)
+        dop[600:] = hdop * 2.0
+        return build_channels(_raw(num_sats=count, hdop=dop))
+
+    gps_only, multi = with_sky(10.0, 1.0), with_sky(40.0, 0.45)
+    for name in ("gnss_sats_ratio", "gnss_hdop_ratio"):
+        assert _col(gps_only, name) == pytest.approx(_col(multi, name), abs=1e-5)
+    assert _col(multi, "gnss_sats_ratio")[0] == pytest.approx(1.0)
+    assert _col(multi, "gnss_sats_ratio")[601] == pytest.approx(0.5, abs=0.01)
+    assert _col(multi, "gnss_hdop_ratio")[601] == pytest.approx(2.0, abs=0.01)
+    assert _col(multi, "gnss_num_sats")[0] == 40.0  # the diagnostic channel keeps the count
+
+
+def test_hdop_ratio_is_clipped_and_cn0_delta_is_relative_to_the_baseline():
+    hdop = np.full(N, 0.5)
+    hdop[600:] = 9.0
+    cn0 = np.full(N, 44.0)
+    cn0[600:] = 38.0
+    channels = build_channels(_raw(hdop=hdop, cn0_mean=cn0))
+    assert _col(channels, "gnss_hdop_ratio").max() == HDOP_RATIO_CLIP
+    assert _col(channels, "gnss_cn0_delta")[600] == pytest.approx(-6.0, abs=0.01)
+    assert _col(channels, "gnss_cn0_delta")[0] == 0.0
+
+
+def test_slow_baseline_ignores_invalid_samples():
+    values = np.array([10.0, 99.0, 10.0, 10.0])
+    valid = np.array([True, False, True, True])
+    assert slow_baseline(values, valid, DT) == pytest.approx(np.full(4, 10.0))
+    assert not slow_baseline(values, np.zeros(4, dtype=bool), DT).any()
