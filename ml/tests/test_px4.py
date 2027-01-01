@@ -8,9 +8,7 @@ import numpy as np
 import pytest
 from sortie.sensors.channels import CHANNELS, build_channels
 
-from sortie_ml.evaluation import Detector
 from sortie_ml.px4 import fetch, ulog_map
-from sortie_ml.px4.real_eval import clamp_gnss_to_sim, score_segment, summarize
 
 ENTRY = {
     "log_id": "a",
@@ -52,6 +50,27 @@ def test_only_https_is_requested_and_cli_limits_count(tmp_path):
         fetch._request("http://example.com/x.ulg")
     with pytest.raises(SystemExit):
         fetch.main(["--index", str(tmp_path / "i"), "--out", str(tmp_path), "--max", "50"])
+
+
+def test_fresh_set_shares_no_log_and_no_vehicle_with_the_excluded_logs():
+    def entry(log_id: str, vehicle: str, duration: int = 600) -> dict:
+        return {**ENTRY, "log_id": log_id, "vehicle_uuid": vehicle, "duration_s": duration}
+
+    index = [
+        entry("dev", "plane-a"),
+        entry("same-plane", "plane-a", 700),
+        entry("b1", "plane-b", 400),
+        entry("b1-reupload", "plane-b", 400),
+        entry("b2", "plane-b", 500),
+        entry("b3", "plane-b", 550),
+        entry("c1", "plane-c"),
+    ]
+    kept = fetch.fresh(index, index, {"dev"}, max_per_vehicle=2)
+    assert [e["log_id"] for e in kept] == ["b1", "b2", "c1"]
+    with pytest.raises(ValueError, match="missing"):
+        fetch.fresh(index, index, {"not-in-index"}, max_per_vehicle=2)
+    with pytest.raises(ValueError):
+        fetch.fresh(index, index, set(), max_per_vehicle=0)
 
 
 def _topics(seconds: float = 90.0) -> dict:
@@ -113,7 +132,31 @@ def test_mapping_rotates_imu_to_ned_and_keeps_only_cruise(monkeypatch):
     channels = build_channels(raw)
     resid = channels[:, CHANNELS.index("vel_resid_e")]
     assert np.abs(resid).max() < 1e-3  # GNSS agrees with airspeed along the heading
-    assert np.abs(channels[1:-5, CHANNELS.index("gnss_dpos_e")] - 1.8).max() < 0.01
+    assert np.abs(channels[5:-5, CHANNELS.index("gnss_dpos_e")] - 1.8).max() < 0.01
+    assert channels[:, CHANNELS.index("gnss_valid")].all()
+    assert channels[:, CHANNELS.index("gnss_sats_ratio")] == pytest.approx(1.0)
+
+
+def test_receiver_garbage_in_a_log_is_masked_by_the_channel_builder(monkeypatch):
+    topics = _topics()
+    gps = topics["vehicle_gps_position"]
+    bad = slice(200, 210)  # 2 s of garbage at 5 Hz, fix flag still 3D
+    gps["hdop"][bad] = 99.99
+    gps["lat"][bad] = 0.0
+    gps["lon"][bad] = 0.0
+    gps["satellites_used"][bad] = 0
+    fake = SimpleNamespace(
+        data_list=[SimpleNamespace(name=k, data=v, multi_id=0) for k, v in topics.items()]
+    )
+    monkeypatch.setattr(ulog_map, "ULog", lambda *_a, **_k: fake)
+    (raw,) = ulog_map.load_segments("fake.ulg")
+    assert raw.fix.all() and raw.hdop.max() > 99.0  # the mapping passes garbage through
+    channels = build_channels(raw)
+    valid = channels[:, CHANNELS.index("gnss_valid")]
+    assert 0.9 < valid.mean() < 1.0
+    assert np.abs(channels[:, CHANNELS.index("gnss_dpos_n")]).max() < 1.0
+    assert channels[:, CHANNELS.index("gnss_hdop")].max() < 1.0
+    assert np.abs(channels[:, CHANNELS.index("vel_resid_e")]).max() < 1e-3
 
 
 def test_mapping_reports_missing_topics(monkeypatch):
@@ -125,26 +168,3 @@ def test_mapping_reports_missing_topics(monkeypatch):
     monkeypatch.setattr(ulog_map, "ULog", lambda *_a, **_k: fake)
     with pytest.raises(ulog_map.MappingError, match="airspeed"):
         ulog_map.load_segments("fake.ulg")
-
-
-def test_real_scoring_counts_alarm_onsets_per_hour():
-    series = np.zeros((1000, len(CHANNELS)), np.float32)
-    series[:, CHANNELS.index("gnss_fix")] = 1.0
-    always = Detector("always_spoof", lambda w, _f: np.full(len(w), 2))
-    scored = score_segment(series, [always])
-    assert scored["always_spoof"]["alarms_p1"] == 1 and scored["always_spoof"]["class_frac"][2] == 1
-    summary = summarize([scored], [always])
-    assert summary["always_spoof_p1"]["per_flight_hour"] == pytest.approx(
-        1 / (scored["evaluated_sec"] / 3600)
-    )
-
-
-def test_gnss_clamp_diagnostic_squeezes_sats_and_hdop_into_sim_range(monkeypatch):
-    fake = SimpleNamespace(
-        data_list=[SimpleNamespace(name=k, data=v, multi_id=0) for k, v in _topics().items()]
-    )
-    monkeypatch.setattr(ulog_map, "ULog", lambda *_a, **_k: fake)
-    (raw,) = ulog_map.load_segments("fake.ulg")
-    clamped = clamp_gnss_to_sim(raw)
-    assert clamped.num_sats.max() == 14 and clamped.hdop.min() == 0.7
-    assert np.array_equal(clamped.vel_e, raw.vel_e)

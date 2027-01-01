@@ -2,17 +2,19 @@
 
 import numpy as np
 import torch
+from sortie.sensors.channels import CHANNELS
+from sortie.sensors.features import CN0_FEATURES
 
 from sortie_ml.baseline import feature_columns, train_baselines
 from sortie_ml.cnn import TrainConfig, WindowCNN, build_model, parameter_count, predict_proba, train
-from sortie_ml.data import CHANNEL_SETS, gather, load_dataset, select_windows
+from sortie_ml.data import gather, load_dataset, select_windows
 from sortie_ml.metrics import macro_f1
 
 
 def _tiny(tiny_dirs):
     data = load_dataset(tiny_dirs[0])
     ids = select_windows(data, np.arange(data.n_flights), max_windows=600, seed=0)
-    return gather(data, ids, CHANNEL_SETS["full"]), data.win_label[ids].astype(np.int64)
+    return gather(data, ids, CHANNELS), data.win_label[ids].astype(np.int64)
 
 
 def test_cnn_is_small_and_outputs_class_probabilities():
@@ -33,13 +35,18 @@ def test_cnn_smoke_train_improves_on_training_data(tiny_dirs):
     )
     after = macro_f1(y, predict_proba(model, x).argmax(axis=1))
     assert len(history) >= 1 and after >= before
+    twin_a, twin_b = build_model(x, 3, seed=5), build_model(x, 3, seed=5)
+    other = build_model(x, 3, seed=6)
+    weights = lambda m: m.head.weight.detach().numpy()  # noqa: E731
+    assert np.array_equal(weights(twin_a), weights(twin_b))
+    assert not np.array_equal(weights(twin_a), weights(other))
     assert torch.get_num_threads() <= 4
 
 
 def test_baselines_fit_and_respect_the_cn0_switch(tiny_dirs):
     x, y = _tiny(tiny_dirs)
     gbm, logreg = train_baselines(x, y, use_cn0=False, seed=0)
-    assert len(gbm.feature_columns) == len(feature_columns(True)) - 5
+    assert len(gbm.feature_columns) == len(feature_columns(True)) - len(CN0_FEATURES)
     probs = gbm.predict_proba(x)
     assert probs.shape == (len(x), len(np.unique(y)))
     assert (logreg.predict_proba(x).argmax(axis=1) == y).mean() > 0.5

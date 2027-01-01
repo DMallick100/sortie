@@ -42,13 +42,21 @@ def test_clean_mask_drops_transition_windows():
 def test_gather_matches_the_flight_series(tiny_dirs):
     data = load_dataset(tiny_dirs[0])
     ids = select_windows(data, np.arange(data.n_flights), max_windows=5, seed=1)
-    windows = gather(data, ids, CHANNEL_SETS["full"])
+    windows = gather(data, ids, tuple(data.meta["channels"]))
     series, labels = data.flight(int(data.win_flight[ids[0]]))
     end = int(data.win_end[ids[0]])
     assert np.array_equal(windows[0], series[end - 99 : end + 1])
     assert labels[end] == data.win_label[ids[0]]
     px4 = gather(data, ids, CHANNEL_SETS["px4"])
-    assert px4.shape[-1] == len(CHANNEL_SETS["full"]) - 2
+    assert px4.shape[-1] == len(CHANNEL_SETS["full"]) - 4
+
+
+def test_model_inputs_exclude_absolute_satellite_count_hdop_and_px4_has_no_cn0():
+    for channels in CHANNEL_SETS.values():
+        assert "gnss_num_sats" not in channels and "gnss_hdop" not in channels
+        assert {"gnss_valid", "gnss_sats_ratio", "gnss_hdop_ratio"} <= set(channels)
+    assert not any("cn0" in c for c in CHANNEL_SETS["px4"])
+    assert "gnss_cn0_gap" in CHANNEL_SETS["full"]
 
 
 def test_load_rejects_missing_or_mismatched_data(tmp_path, tiny_dirs):
