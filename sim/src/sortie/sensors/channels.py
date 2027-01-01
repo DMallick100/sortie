@@ -7,10 +7,12 @@ navigation-filter outputs.
 
 Validity (round 2). Real receivers emit garbage now and then (HDOP 99.99 or 9999, zero
 satellites, latitude/longitude 0) while the fix flag may still read 3D. A GNSS sample is VALID
-only if it has a fix, at least 4 satellites, an HDOP in (0, HDOP_MAX_VALID], and no
+only if it has a fix, at least 4 satellites, an HDOP no larger than HDOP_MAX_VALID, and no
 impossible position step, and VALID_GUARD_SAMPLES around any invalid sample are dropped as
 well (interpolation smears garbage into its neighbours). `gnss_valid` is the flag; every other
 GNSS channel is 0 where it is not set, so a detector never sees the garbage itself.
+An HDOP of exactly 0 means "not reported" (some receiver drivers never fill the field): the
+sample stays valid and its `gnss_hdop_ratio` is the neutral 1.
 
 Receiver-independent scaling (round 2). A four-constellation receiver uses 18-45 satellites
 at HDOP ~0.5 and a GPS-only one 7-12 at HDOP ~1, so absolute counts say more about the
@@ -73,6 +75,8 @@ DIAGNOSTIC_CHANNELS: tuple[str, ...] = ("gnss_num_sats", "gnss_hdop")
 WIND_TAU_SEC = 60.0
 BASELINE_TAU_SEC = 300.0
 HDOP_MAX_VALID = 10.0  # receivers report 99.99 / 9999 when they have no geometry
+HDOP_NOT_REPORTED = 0.0  # a driver that never fills the field leaves it at 0
+NEUTRAL_RATIO = 1.0
 HDOP_RATIO_CLIP = 8.0
 MIN_VALID_SATS = 4
 MAX_GNSS_SPEED_MPS = 150.0  # a larger position step is a glitch, not a small drone
@@ -117,7 +121,7 @@ def gnss_validity(raw: RawSensors) -> np.ndarray:
         sane = (
             raw.fix.astype(bool)
             & (raw.num_sats >= MIN_VALID_SATS)
-            & (raw.hdop > 0)
+            & (raw.hdop >= HDOP_NOT_REPORTED)
             & (raw.hdop <= HDOP_MAX_VALID)
         )
         max_step = MAX_GNSS_SPEED_MPS * raw.dt_sec
@@ -144,7 +148,9 @@ def build_channels(raw: RawSensors) -> np.ndarray:
     )
     sats, hdop = _where(valid, raw.num_sats), _where(valid, raw.hdop)
     cn0 = _where(valid, raw.cn0_mean)
-    hdop_ratio = _where(valid, hdop / np.maximum(slow_baseline(hdop, valid, raw.dt_sec), 1e-6))
+    reported = valid & (hdop > HDOP_NOT_REPORTED)
+    hdop_ratio = hdop / np.maximum(slow_baseline(hdop, reported, raw.dt_sec), 1e-6)
+    hdop_ratio = np.where(reported, hdop_ratio, NEUTRAL_RATIO) * valid
     columns = {
         "gnss_valid": valid.astype(float),
         "gnss_sats_ratio": sats / np.maximum(slow_baseline(sats, valid, raw.dt_sec), 1.0),

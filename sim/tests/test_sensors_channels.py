@@ -165,3 +165,17 @@ def test_slow_baseline_ignores_invalid_samples():
     valid = np.array([True, False, True, True])
     assert slow_baseline(values, valid, DT) == pytest.approx(np.full(4, 10.0))
     assert not slow_baseline(values, np.zeros(4, dtype=bool), DT).any()
+
+
+def test_hdop_zero_means_not_reported_and_keeps_gnss_valid():
+    """Found on a fresh real log: a receiver driver that leaves HDOP at 0 for the whole flight."""
+    channels = build_channels(_raw(hdop=np.zeros(N)))
+    assert _col(channels, "gnss_valid").all()
+    assert _col(channels, "gnss_hdop_ratio") == pytest.approx(1.0)
+    assert _col(channels, "gnss_dpos_e")[5] == pytest.approx(1.5)
+    hdop = np.full(N, 0.5)
+    hdop[300:400] = 0.0  # the field drops out for 10 s: the baseline must not be dragged to 0
+    partial = build_channels(_raw(hdop=hdop))
+    assert _col(partial, "gnss_valid").all()
+    assert _col(partial, "gnss_hdop_ratio") == pytest.approx(1.0)
+    assert not gnss_validity(_raw(hdop=np.full(N, -1.0))).any()
