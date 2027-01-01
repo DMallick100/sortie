@@ -15,10 +15,22 @@ Jamming (link budget, free space):
   So C/N0 falls smoothly as the drone approaches (1/r^2 in power), then satellites drop out
   below the tracking threshold, then the fix is lost.
 
+Multi-constellation simplification: the jammer is treated as one interferer covering the whole
+upper L band (1559-1610 MHz: BeiDou B1I, GPS L1, Galileo E1, GLONASS G1) with the SAME
+received power in every signal's band and the GPS L1 path loss. Each constellation still has
+its own minimum signal power and chip rate (constellations.py), so J/S and the spreading gain
+differ per constellation. A real jammer's spectrum is not flat, and GLONASS's FDMA channels
+sit 27 MHz above L1; neither is modelled. Dual-band (L5/E5) receivers are not modelled.
+
 Spoofing ("drag-off"): the receiver locks onto counterfeit signals at `on_sec`; the reported
 position then slides away from the truth at a speed that ramps up to `drift_mps` over
-`ramp_sec` (a smooth take-over, so the autopilot isn't jolted). The counterfeit signals all
-come from one transmitter, so their C/N0 values are unusually strong and uniform.
+`ramp_sec` (a smooth take-over, so the autopilot isn't jolted). Two scopes:
+- "all": every tracked constellation is counterfeit, so the whole fix moves.
+- "gps": only GPS is counterfeit and the other constellations stay authentic. A receiver's
+  least-squares fix is then a blend, pulled by roughly the spoofed share of its satellites,
+  and its measurements disagree with each other (gnss_spoof.py).
+The counterfeit C/N0 is set RELATIVE to the authentic sky (`cn0_offset_db`, `cn0_spread_db`):
+a crude spoofer is several dB stronger and unusually uniform, a careful one looks normal.
 """
 
 from __future__ import annotations
@@ -38,6 +50,7 @@ MIN_RANGE_M = 1.0
 # A sample counts as "jammed" once interference costs this much C/N0 (about half the
 # signal-to-noise ratio); weaker interference is labelled normal because it is not detectable.
 JAM_LABEL_DB = 3.0
+SPOOF_SCOPES: tuple[str, ...] = ("gps", "all")
 
 
 @dataclass(frozen=True)
@@ -60,17 +73,19 @@ class Spoofer:
     drift_mps: float
     drift_dir_deg: float
     ramp_sec: float
-    cn0_level_dbhz: float  # mean C/N0 of the counterfeit signals
-    cn0_spread_db: float  # satellite-to-satellite spread of those C/N0 values
-    num_sats: int
-    hdop: float
-    noise_scale: float  # spoofed position/velocity noise relative to a real fix
+    scope: str = "all"  # which constellations are counterfeit, see SPOOF_SCOPES
+    cn0_offset_db: float = 0.0  # counterfeit mean C/N0 minus the authentic mean
+    cn0_spread_db: float = 3.0  # satellite-to-satellite spread of the counterfeit C/N0
+    sats_dropped: int = 0  # in-view satellites the spoofer fails to reproduce
+    noise_scale: float = 1.0  # spoofed position/velocity noise relative to a real fix
 
     def __post_init__(self) -> None:
         if self.drift_mps < 0 or self.ramp_sec <= 0 or self.cn0_spread_db < 0:
             raise ValueError("spoofer drift >= 0, ramp > 0 and spread >= 0 are required")
-        if self.num_sats < 4 or self.hdop <= 0 or self.noise_scale < 0:
-            raise ValueError("spoofer needs >= 4 satellites, hdop > 0, noise_scale >= 0")
+        if self.scope not in SPOOF_SCOPES:
+            raise ValueError(f"spoofer scope must be one of {SPOOF_SCOPES}")
+        if self.sats_dropped < 0 or self.noise_scale < 0:
+            raise ValueError("spoofer needs sats_dropped >= 0 and noise_scale >= 0")
 
 
 def free_space_loss_db(range_m: np.ndarray) -> np.ndarray:
@@ -82,7 +97,10 @@ def free_space_loss_db(range_m: np.ndarray) -> np.ndarray:
 def jam_to_signal_db(
     jammer: Jammer, t_sec: np.ndarray, north_m: np.ndarray, east_m: np.ndarray, alt_m: np.ndarray
 ) -> np.ndarray:
-    """J/S at the drone for each sample; -inf before the jammer switches on."""
+    """J/S against GPS L1 C/A at the drone for each sample; -inf before the jammer is on.
+
+    For another constellation add (GPS_L1_MIN_RECEIVED_DBW - its min_received_dbw).
+    """
     d_n, d_e, d_u = north_m - jammer.north_m, east_m - jammer.east_m, alt_m - jammer.alt_m
     range_m = np.sqrt(d_n**2 + d_e**2 + d_u**2)
     js = (
@@ -94,10 +112,15 @@ def jam_to_signal_db(
     return np.where(np.asarray(t_sec) >= jammer.on_sec, js, -np.inf)
 
 
-def effective_cn0_dbhz(cn0_dbhz: np.ndarray, js_db: np.ndarray, q_factor: float) -> np.ndarray:
+def effective_cn0_dbhz(
+    cn0_dbhz: np.ndarray,
+    js_db: np.ndarray,
+    q_factor: float,
+    chip_rate_hz: np.ndarray | float = CA_CHIP_RATE_HZ,
+) -> np.ndarray:
     """C/N0 after interference (Kaplan & Hegarty). js_db = -inf means no interference."""
     noise = 10.0 ** (-np.asarray(cn0_dbhz) / 10.0)
-    interference = 10.0 ** (np.asarray(js_db) / 10.0) / (q_factor * CA_CHIP_RATE_HZ)
+    interference = 10.0 ** (np.asarray(js_db) / 10.0) / (q_factor * np.asarray(chip_rate_hz))
     return -10.0 * np.log10(noise + interference)
 
 

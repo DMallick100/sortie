@@ -33,7 +33,7 @@ from sortie.sensors.truth import SENSOR_RATE_HZ
 FLIGHTS_PER_MISSION = 3
 WINDOW_SAMPLES = 100  # 10 s at 10 Hz
 WINDOW_STRIDE = 20  # a new window every 2 s
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
 
 
 def flight_tasks(runs: int) -> list[tuple[int, int]]:

@@ -1,69 +1,99 @@
 """A GNSS receiver's per-epoch output: fix, satellites, C/N0, HDOP, position and velocity.
 
-Nominal model (assumptions, typical single-frequency L1 receiver on a small drone):
-- 8-14 satellites in view, each with its own C/N0 drawn around 44 dB-Hz (open sky is 40-50)
-  with a 3 dB satellite-to-satellite spread (elevation), a slow 1 dB wander (30 s) and 0.5 dB
-  epoch noise. A satellite is tracked while its C/N0 is above 27 dB-Hz; a fix needs 4.
-- Airframe masking: about once every 2 minutes, 1-3 satellites drop for 2-8 s (banking), so
-  a satellite-count dip alone is NOT proof of jamming.
-- Position error: exponentially correlated (1.2 m, 60 s; atmosphere and multipath) plus
-  0.15 m white noise, times (HDOP / nominal HDOP); vertical 1.6x; velocity noise 0.05 m/s.
+Nominal model (assumptions, typical single-band L1 receiver on a small drone):
+- The receiver class (constellations.py) sets which constellations are tracked and so how
+  many satellites are in view: 7-12 for GPS only, 18-45 for four constellations.
+- Each satellite has its own C/N0 around the sky mean (open sky is 40-50 dB-Hz) plus its
+  constellation's offset and spread, a slow 1 dB wander (30 s) and 0.5 dB epoch noise. It is
+  tracked while its C/N0 is above 27 dB-Hz; a fix needs 4.
+- Airframe masking: about once every 2 minutes a share of the sky drops for 2-8 s (banking),
+  and a few low satellites flicker in and out all flight, so a satellite-count dip alone is
+  NOT proof of jamming. (The development logs change count 3-50 times per minute.)
+- HDOP follows the satellite count (constellations.hdop_for_count); some receivers report it
+  in steps of 0.1.
+- Position error: exponentially correlated (metre level, ~60 s; atmosphere and multipath)
+  plus a little white noise, times (HDOP / nominal HDOP); vertical 1.6x; velocity noise
+  centimetres per second.
 - Thermal noise grows as C/N0 falls: errors are scaled by sqrt(10^((C/N0_ref - C/N0)/10)),
   the 1/sqrt(C/N0) dependence of code/carrier tracking jitter.
-- HDOP grows as satellites are lost: HDOP_0 * sqrt((n_view - 3) / (n_tracked - 3)).
-Jamming and spoofing come from sortie.sensors.attacks.
+- A 5 Hz receiver is sampled every other 10 Hz step and interpolated, as the PX4 log mapping
+  does with real 5 Hz receivers.
+Jamming (attacks.py) lowers every L1-band satellite's C/N0; spoofing is in gnss_spoof.py and
+normal-flight receiver hiccups in gnss_glitch.py.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
 from sortie.sensors.attacks import (
+    GPS_L1_MIN_RECEIVED_DBW,
     Jammer,
     Spoofer,
     effective_cn0_dbhz,
     jam_to_signal_db,
-    spoof_offset,
 )
-from sortie.sensors.noise import gauss_markov, white
-from sortie.sensors.truth import SENSOR_DT_SEC, TruthTrack
+from sortie.sensors.constellations import (
+    GPS,
+    MIN_SATS_FOR_FIX,
+    Sky,
+    hdop_for_count,
+    sample_sky,
+    satellite_count_range,
+)
+from sortie.sensors.gnss_glitch import GlitchSpec, apply_glitches
+from sortie.sensors.gnss_spoof import apply_spoof, plan_capture, spoof_weight
+from sortie.sensors.noise import (
+    POS_ERROR_SMOOTH_SAMPLES,
+    gauss_markov,
+    gauss_markov_multi,
+    moving_average,
+    white,
+)
+from sortie.sensors.truth import SENSOR_DT_SEC, SENSOR_RATE_HZ, TruthTrack
 
 NO_FIX_HDOP = 25.0  # reported when there is no fix, so the channel stays finite
 MAX_NOISE_SCALE = 30.0
-SPOOF_CN0_EPOCH_NOISE_DB = 0.3
-SPOOF_HDOP_NOISE = 0.02
-MIN_SATS_FOR_DOP = 3
+GNSS_RATES_HZ: tuple[float, ...] = (5.0, SENSOR_RATE_HZ)
+FLICKER_TOGGLES_PER_DWELL = 3
 
 
 @dataclass(frozen=True)
 class GnssSpec:
+    receiver_class: str = "multi"
     cn0_mean_dbhz: float = 44.0
-    cn0_sat_spread_db: float = 3.0
-    cn0_min_dbhz: float = 32.0
-    cn0_max_dbhz: float = 52.0
+    cn0_limits_dbhz: tuple[float, float] = (30.0, 53.0)
     cn0_wander_db: float = 1.0
     cn0_wander_tau_sec: float = 30.0
     cn0_epoch_noise_db: float = 0.5
     track_threshold_dbhz: float = 27.0
-    min_sats_for_fix: int = 4
-    sats_in_view: tuple[int, int] = (8, 14)
-    hdop_range: tuple[float, float] = (0.7, 1.3)
+    hdop_geometry: float = 1.0
+    hdop_step: float = 0.0  # 0 = reported unrounded
     pos_corr_sigma_m: float = 1.2
     pos_corr_tau_sec: float = 60.0
-    pos_white_sigma_m: float = 0.15
+    pos_white_sigma_m: float = 0.05
     vertical_factor: float = 1.6
     vel_sigma_mps: float = 0.05
     masking_rate_per_sec: float = 1.0 / 120.0
     masking_duration_sec: tuple[float, float] = (2.0, 8.0)
-    masking_max_sats: int = 3
+    masking_max_frac: float = 0.25  # largest share of the sky one masking event hides
+    flicker_frac: float = 0.1  # share of satellites that keep dropping in and out
+    flicker_dwell_sec: float = 8.0
+    rate_hz: float = SENSOR_RATE_HZ
+    glitch: GlitchSpec = field(default_factory=GlitchSpec)
 
     def __post_init__(self) -> None:
-        if self.sats_in_view[0] < self.min_sats_for_fix + self.masking_max_sats:
-            raise ValueError("too few satellites in view for the masking model")
-        if self.cn0_min_dbhz <= self.track_threshold_dbhz:
+        satellite_count_range(self.receiver_class)  # raises on an unknown class
+        if self.cn0_limits_dbhz[0] <= self.track_threshold_dbhz:
             raise ValueError("nominal C/N0 must sit above the tracking threshold")
+        if not 0 <= self.masking_max_frac <= 0.3 or not 0 <= self.flicker_frac <= 0.3:
+            raise ValueError("masking_max_frac and flicker_frac must be within 0-0.3")
+        if self.rate_hz not in GNSS_RATES_HZ:
+            raise ValueError(f"rate_hz must be one of {GNSS_RATES_HZ}")
+        if self.hdop_geometry <= 0 or self.hdop_step < 0 or self.flicker_dwell_sec <= 0:
+            raise ValueError("hdop_geometry and flicker_dwell_sec > 0, hdop_step >= 0")
 
 
 @dataclass(frozen=True, eq=False)
@@ -72,6 +102,7 @@ class GnssReadings:
     num_sats: np.ndarray
     cn0_mean: np.ndarray  # dB-Hz over tracked satellites (0 when none)
     cn0_std: np.ndarray
+    cn0_gap: np.ndarray  # GPS mean C/N0 minus the other constellations' mean (0 if either is empty)
     hdop: np.ndarray
     pos_n: np.ndarray
     pos_e: np.ndarray
@@ -80,6 +111,9 @@ class GnssReadings:
     vel_e: np.ndarray
     jam_degradation_db: np.ndarray  # truth for labelling, not a receiver output
     spoofed: np.ndarray  # bool, truth for labelling
+    spoof_weight: np.ndarray  # truth: share of tracked satellites that are counterfeit
+    glitch: np.ndarray  # bool, truth: a normal-flight receiver hiccup
+    sats_in_view: int
 
 
 def simulate_gnss(
@@ -89,60 +123,70 @@ def simulate_gnss(
     jammer: Jammer | None = None,
     spoofer: Spoofer | None = None,
 ) -> GnssReadings:
-    nominal = _nominal_cn0(truth.n, spec, rng)
-    masked = _masking(truth.n, nominal.shape[1], spec, rng)
-    js = (
-        jam_to_signal_db(jammer, truth.t_sec, truth.north_m, truth.east_m, truth.alt_m)
-        if jammer
-        else np.full(truth.n, -np.inf)
-    )
-    effective = effective_cn0_dbhz(nominal, js[:, None], jammer.q_factor if jammer else 1.0)
-    tracked = (effective >= spec.track_threshold_dbhz) & ~masked
-    num, cn0_mean, cn0_std = _tracked_stats(effective, tracked)
-    hdop_0 = rng.uniform(*spec.hdop_range)
-    fix = num >= spec.min_sats_for_fix
-    spare = np.maximum(num - MIN_SATS_FOR_DOP, 1)
-    hdop = np.where(
-        fix, hdop_0 * np.sqrt((nominal.shape[1] - MIN_SATS_FOR_DOP) / spare), NO_FIX_HDOP
-    )
-    reference = float(nominal.mean())
-    scale = np.clip(np.sqrt(10.0 ** ((reference - cn0_mean) / 10.0)), 0.5, MAX_NOISE_SCALE)
-    error_scale = np.where(fix, scale * hdop / hdop_0, 1.0)
-    readings = _measured(truth, spec, rng, error_scale, fix, num, cn0_mean, cn0_std, hdop)
-    degradation = (nominal - effective).mean(axis=1)
-    if spoofer is None:
-        return _with_truth(readings, degradation, np.zeros(truth.n, dtype=bool))
-    return _spoofed(readings, truth, spec, spoofer, rng, degradation)
+    sky = sample_sky(rng, spec.receiver_class, spec.cn0_mean_dbhz, spec.cn0_limits_dbhz)
+    nominal = _nominal_cn0(truth.n, sky, spec, rng)
+    blocked = _masking(truth.n, sky.count, spec, rng) | _flicker(truth.n, sky.count, spec, rng)
+    cn0 = _jammed_cn0(nominal, sky, truth, jammer)
+    degradation = (nominal - cn0).mean(axis=1)
+    tracked = (cn0 >= spec.track_threshold_dbhz) & ~blocked
+    capture = plan_capture(sky, spoofer, truth.t_sec, spec, rng) if spoofer else None
+    if capture is not None:
+        held = capture.active[:, None] & capture.spoofed[None, :]
+        cn0 = np.where(held, capture.cn0, cn0)
+        tracked = np.where(held, ~capture.dropped[None, :], tracked)
+    readings = _measured(truth, spec, rng, sky, cn0, tracked, float(nominal.mean()))
+    readings = replace(readings, jam_degradation_db=degradation)
+    if capture is not None:
+        weight = spoof_weight(capture, tracked)
+        readings = apply_spoof(readings, truth, spec, spoofer, weight, rng)
+    return _at_receiver_rate(apply_glitches(readings, spec.glitch, rng), spec.rate_hz)
 
 
-def _nominal_cn0(n: int, spec: GnssSpec, rng: np.random.Generator) -> np.ndarray:
+def _nominal_cn0(n: int, sky: Sky, spec: GnssSpec, rng: np.random.Generator) -> np.ndarray:
     """[n, sats] C/N0 of every satellite in view with no interference."""
-    sats = int(rng.integers(spec.sats_in_view[0], spec.sats_in_view[1] + 1))
-    base = np.clip(
-        rng.normal(spec.cn0_mean_dbhz, spec.cn0_sat_spread_db, sats),
-        spec.cn0_min_dbhz,
-        spec.cn0_max_dbhz,
+    wander = gauss_markov_multi(
+        rng, spec.cn0_wander_db, spec.cn0_wander_tau_sec, SENSOR_DT_SEC, n, sky.count
     )
-    wander = np.stack(
-        [
-            gauss_markov(rng, spec.cn0_wander_db, spec.cn0_wander_tau_sec, SENSOR_DT_SEC, n)
-            for _ in range(sats)
-        ],
-        axis=1,
-    )
-    return base[None, :] + wander + rng.normal(0.0, spec.cn0_epoch_noise_db, (n, sats))
+    epoch = rng.normal(0.0, spec.cn0_epoch_noise_db, (n, sky.count))
+    return sky.base_cn0_dbhz[None, :] + wander + epoch
 
 
 def _masking(n: int, sats: int, spec: GnssSpec, rng: np.random.Generator) -> np.ndarray:
     """[n, sats] True where the airframe blocks a satellite (short random events)."""
     masked = np.zeros((n, sats), dtype=bool)
+    most = max(1, int(spec.masking_max_frac * sats))
     events = rng.poisson(spec.masking_rate_per_sec * n * SENSOR_DT_SEC)
     for _ in range(events):
         start = int(rng.integers(0, n))
         length = int(rng.uniform(*spec.masking_duration_sec) / SENSOR_DT_SEC)
-        count = int(rng.integers(1, spec.masking_max_sats + 1))
+        count = int(rng.integers(1, most + 1))
         masked[start : start + length, rng.choice(sats, count, replace=False)] = True
     return masked
+
+
+def _flicker(n: int, sats: int, spec: GnssSpec, rng: np.random.Generator) -> np.ndarray:
+    """[n, sats] True while a marginal satellite is out: a random on/off telegraph each."""
+    out = np.zeros((n, sats), dtype=bool)
+    marginal = rng.choice(sats, int(rng.binomial(sats, spec.flicker_frac)), replace=False)
+    duration = n * SENSOR_DT_SEC
+    toggles = int(FLICKER_TOGGLES_PER_DWELL * duration / spec.flicker_dwell_sec) + 4
+    t = np.arange(n) * SENSOR_DT_SEC
+    for sat in marginal:
+        edges = np.cumsum(rng.exponential(spec.flicker_dwell_sec, toggles))
+        out[:, sat] = np.searchsorted(edges, t) % 2 == 1
+    return out
+
+
+def _jammed_cn0(
+    nominal: np.ndarray, sky: Sky, truth: TruthTrack, jammer: Jammer | None
+) -> np.ndarray:
+    """C/N0 after the jammer, with each constellation's own signal power and chip rate."""
+    if jammer is None:
+        return nominal
+    js_gps = jam_to_signal_db(jammer, truth.t_sec, truth.north_m, truth.east_m, truth.alt_m)
+    weaker_by = GPS_L1_MIN_RECEIVED_DBW - sky.per_satellite("min_received_dbw")
+    js = js_gps[:, None] + weaker_by[None, :]
+    return effective_cn0_dbhz(nominal, js, jammer.q_factor, sky.per_satellite("chip_rate_hz"))
 
 
 def _tracked_stats(
@@ -156,29 +200,50 @@ def _tracked_stats(
     return num, mean, np.where(num > 1, np.sqrt(var), 0.0)
 
 
+def _constellation_gap(cn0: np.ndarray, tracked: np.ndarray, sky: Sky) -> np.ndarray:
+    """Mean C/N0 of tracked GPS satellites minus that of the others; 0 if either is empty."""
+    is_gps = sky.is_member(GPS.name)[None, :]
+    n_gps, mean_gps, _ = _tracked_stats(cn0, tracked & is_gps)
+    n_other, mean_other, _ = _tracked_stats(cn0, tracked & ~is_gps)
+    return np.where((n_gps > 0) & (n_other > 0), mean_gps - mean_other, 0.0)
+
+
+def _reported_hdop(num: np.ndarray, fix: np.ndarray, spec: GnssSpec) -> np.ndarray:
+    hdop = hdop_for_count(num, spec.hdop_geometry)
+    if spec.hdop_step > 0:
+        hdop = np.maximum(np.round(hdop / spec.hdop_step), 1.0) * spec.hdop_step
+    return np.where(fix, hdop, NO_FIX_HDOP)
+
+
 def _measured(
     truth: TruthTrack,
     spec: GnssSpec,
     rng: np.random.Generator,
-    error_scale: np.ndarray,
-    fix: np.ndarray,
-    num: np.ndarray,
-    cn0_mean: np.ndarray,
-    cn0_std: np.ndarray,
-    hdop: np.ndarray,
+    sky: Sky,
+    cn0: np.ndarray,
+    tracked: np.ndarray,
+    reference_cn0: float,
 ) -> GnssReadings:
     n = truth.n
+    num, cn0_mean, cn0_std = _tracked_stats(cn0, tracked)
+    fix = num >= MIN_SATS_FOR_FIX
+    thermal = np.sqrt(10.0 ** ((reference_cn0 - cn0_mean) / 10.0))
+    geometry = hdop_for_count(num, 1.0) / hdop_for_count(np.array(sky.count), 1.0)
+    error_scale = np.where(fix, np.clip(thermal, 0.5, MAX_NOISE_SCALE) * geometry, 1.0)
 
     def pos_error() -> np.ndarray:
         corr = gauss_markov(rng, spec.pos_corr_sigma_m, spec.pos_corr_tau_sec, SENSOR_DT_SEC, n)
-        return (corr + white(rng, spec.pos_white_sigma_m, n)) * error_scale
+        return (
+            moving_average(corr, POS_ERROR_SMOOTH_SAMPLES) + white(rng, spec.pos_white_sigma_m, n)
+        ) * error_scale
 
     return GnssReadings(
         fix=fix,
         num_sats=num.astype(float),
         cn0_mean=cn0_mean,
         cn0_std=cn0_std,
-        hdop=hdop,
+        cn0_gap=_constellation_gap(cn0, tracked, sky),
+        hdop=_reported_hdop(num, fix, spec),
         pos_n=truth.north_m + pos_error(),
         pos_e=truth.east_m + pos_error(),
         alt_m=truth.alt_m + pos_error() * spec.vertical_factor,
@@ -186,56 +251,25 @@ def _measured(
         vel_e=truth.vel_e + white(rng, spec.vel_sigma_mps, n) * error_scale,
         jam_degradation_db=np.zeros(n),
         spoofed=np.zeros(n, dtype=bool),
+        spoof_weight=np.zeros(n),
+        glitch=np.zeros(n, dtype=bool),
+        sats_in_view=sky.count,
     )
 
 
-def _with_truth(
-    readings: GnssReadings, degradation: np.ndarray, spoofed: np.ndarray
-) -> GnssReadings:
-    return GnssReadings(**{**vars(readings), "jam_degradation_db": degradation, "spoofed": spoofed})
-
-
-def _spoofed(
-    readings: GnssReadings,
-    truth: TruthTrack,
-    spec: GnssSpec,
-    spoofer: Spoofer,
-    rng: np.random.Generator,
-    degradation: np.ndarray,
-) -> GnssReadings:
-    """From on_sec the receiver reports the spoofer's world instead of the sky's."""
-    n, active = truth.n, truth.t_sec >= spoofer.on_sec
-    off_n, off_e, drift_n, drift_e = spoof_offset(spoofer, truth.t_sec)
-    offsets = rng.normal(0.0, spoofer.cn0_spread_db, spoofer.num_sats)
-    sats_cn0 = (
-        spoofer.cn0_level_dbhz
-        + offsets[None, :]
-        + rng.normal(0.0, SPOOF_CN0_EPOCH_NOISE_DB, (n, spoofer.num_sats))
-    )
-    _, s_mean, s_std = _tracked_stats(sats_cn0, np.ones_like(sats_cn0, dtype=bool))
-    noise = spoofer.noise_scale
-    fake = {
-        "fix": np.ones(n, dtype=bool),
-        "num_sats": np.full(n, float(spoofer.num_sats)),
-        "cn0_mean": s_mean,
-        "cn0_std": s_std,
-        "hdop": spoofer.hdop + white(rng, SPOOF_HDOP_NOISE, n),
-        "pos_n": truth.north_m + off_n + _spoof_noise(rng, spec, noise, n),
-        "pos_e": truth.east_m + off_e + _spoof_noise(rng, spec, noise, n),
-        "alt_m": truth.alt_m + _spoof_noise(rng, spec, noise, n) * spec.vertical_factor,
-        "vel_n": truth.vel_n + drift_n + white(rng, spec.vel_sigma_mps * noise, n),
-        "vel_e": truth.vel_e + drift_e + white(rng, spec.vel_sigma_mps * noise, n),
+def _at_receiver_rate(readings: GnssReadings, rate_hz: float) -> GnssReadings:
+    """A 5 Hz receiver: hold flags and counts, interpolate position and velocity."""
+    if rate_hz == SENSOR_RATE_HZ:
+        return readings
+    n = len(readings.fix)
+    step = int(round(SENSOR_RATE_HZ / rate_hz))
+    epochs = np.arange(0, n, step)
+    held = np.minimum(np.arange(n) // step * step, n - 1)
+    grid = np.arange(n)
+    hold = {k: getattr(readings, k)[held] for k in ("fix", "num_sats", "cn0_mean", "cn0_std")}
+    hold |= {k: getattr(readings, k)[held] for k in ("cn0_gap", "hdop")}
+    smooth = {
+        k: np.interp(grid, epochs, getattr(readings, k)[epochs])
+        for k in ("pos_n", "pos_e", "alt_m", "vel_n", "vel_e")
     }
-    merged = {k: np.where(active, v, getattr(readings, k)) for k, v in fake.items()}
-    return GnssReadings(
-        **merged, jam_degradation_db=np.where(active, 0.0, degradation), spoofed=active
-    )
-
-
-def _spoof_noise(rng: np.random.Generator, spec: GnssSpec, scale: float, n: int) -> np.ndarray:
-    sigma = spec.pos_corr_sigma_m * scale
-    if sigma == 0:
-        return np.zeros(n)
-    return gauss_markov(rng, sigma, spec.pos_corr_tau_sec, SENSOR_DT_SEC, n) + white(
-        rng, spec.pos_white_sigma_m * scale, n
-    )
+    return replace(readings, **hold, **smooth)

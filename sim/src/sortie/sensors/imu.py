@@ -12,6 +12,9 @@ PX4 autopilots; vibration is an assumption for a small electric airframe after f
   residual turn-on bias after calibration: 0.05 m/s^2, 0.1 deg/s
 Accelerations are given in the level north/east/down frame (as an attitude estimator would
 rotate them); bias and vibration live in the body frame and turn with the heading.
+The attitude estimate itself is off by a fraction of a degree, which leaks gravity into the
+horizontal axes: g * sin(tilt error), 0.17 m/s^2 per degree. The tilt error is a slow
+Gauss-Markov process (TILT_TAU_SEC); 0.3 deg RMS is an assumption for a small EKF in cruise.
 """
 
 from __future__ import annotations
@@ -21,8 +24,10 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from sortie.sensors.noise import random_walk, white
+from sortie.sensors.noise import gauss_markov, random_walk, white
 from sortie.sensors.truth import GRAVITY_MPS2, SENSOR_DT_SEC, SENSOR_RATE_HZ, TruthTrack
+
+TILT_TAU_SEC = 8.0
 
 
 @dataclass(frozen=True)
@@ -35,6 +40,7 @@ class ImuSpec:
     gyro_bias_sigma_dps: float = 0.1
     gyro_bias_walk_dps: float = 0.002  # deg/s / sqrt(s)
     gyro_vibration_dps: float = 0.2
+    tilt_error_deg: float = 0.3  # attitude-estimate error, leaks gravity into acc_n / acc_e
 
     def __post_init__(self) -> None:
         if any(v < 0 for v in vars(self).values()):
@@ -68,9 +74,14 @@ def simulate_imu(truth: TruthTrack, spec: ImuSpec, rng: np.random.Generator) -> 
         + white(rng, spec.gyro_noise_density_dps * root_rate, n)
         + white(rng, spec.gyro_vibration_dps, n)
     )
+    leak_n, leak_e = (
+        GRAVITY_MPS2
+        * np.sin(np.radians(gauss_markov(rng, spec.tilt_error_deg, TILT_TAU_SEC, SENSOR_DT_SEC, n)))
+        for _ in range(2)
+    )
     return ImuReadings(
-        acc_n=truth.acc_n + fwd * cos_h - right * sin_h,
-        acc_e=truth.acc_e + fwd * sin_h + right * cos_h,
+        acc_n=truth.acc_n + fwd * cos_h - right * sin_h + leak_n,
+        acc_e=truth.acc_e + fwd * sin_h + right * cos_h + leak_e,
         acc_d=truth.acc_d - GRAVITY_MPS2 + down,
         yaw_rate_dps=truth.yaw_rate_dps + gyro_error,
     )
