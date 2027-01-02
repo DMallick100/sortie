@@ -20,6 +20,7 @@ import argparse
 import json
 import sys
 import time
+from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, fields
 from pathlib import Path
@@ -44,13 +45,15 @@ def flight_tasks(runs: int) -> list[tuple[int, int]]:
     return [(i // FLIGHTS_PER_MISSION, i) for i in range(runs)]
 
 
-def generate_one(task: tuple[int, int, str, int]) -> FlightRecord:
+def generate_one(
+    task: tuple[int, int, str, int], transform: Callable | None = None
+) -> FlightRecord:
     """Top-level (picklable) so a process pool can run it."""
     mission_id, flight_id, preset, seed = task
     config = PRESETS[preset]
     route_rng = np.random.default_rng(np.random.SeedSequence([seed, mission_id, 0xA11]))
     route = sample_route(route_rng, config, f"m{mission_id}")
-    return simulate_flight(route, mission_id, flight_id, config, seed)
+    return simulate_flight(route, mission_id, flight_id, config, seed, transform)
 
 
 def generate(runs: int, seed: int, preset: str = "in", workers: int = 1) -> list[FlightRecord]:

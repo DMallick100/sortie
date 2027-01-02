@@ -14,6 +14,7 @@ which this does not model; see docs/nav-detector.md, Limitations.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import numpy as np
@@ -88,6 +89,7 @@ def render(
     seed: int | np.random.SeedSequence,
     jammer: Jammer | None = None,
     spoofer: Spoofer | None = None,
+    transform: Callable[[RawSensors], RawSensors] | None = None,
 ) -> Rendered:
     """Sensors for one true flight. Deterministic in every argument."""
     sequence = seed if isinstance(seed, np.random.SeedSequence) else np.random.SeedSequence(seed)
@@ -98,11 +100,18 @@ def render(
     gnss = simulate_gnss(truth, suite.gnss, gnss_rng, jammer, spoofer)
     air = simulate_air_data(truth, suite.air, field, air_rng)
     raw = _raw_sensors(gnss, simulate_imu(truth, suite.imu, imu_rng), air)
+    if transform is not None:  # e.g. benign sensor faults; labels stay simulator truth
+        raw = transform(raw)
     return Rendered(series=build_channels(raw), labels=label_samples(gnss), gnss=gnss)
 
 
 def simulate_flight(
-    route: Route, mission_id: int, flight_id: int, config: ScenarioConfig, seed: int
+    route: Route,
+    mission_id: int,
+    flight_id: int,
+    config: ScenarioConfig,
+    seed: int,
+    transform: Callable[[RawSensors], RawSensors] | None = None,
 ) -> FlightRecord:
     """Deterministic in (route, ids, config, seed)."""
     sequence = np.random.SeedSequence([seed, mission_id, flight_id])
@@ -115,7 +124,7 @@ def simulate_flight(
     onset = uniform(rng, config.onset_frac) * truth.duration_sec
     jammer = sample_jammer(rng, config, truth, onset) if attack_class == JAMMED else None
     spoofer = sample_spoofer(rng, config, onset) if attack_class == SPOOFED else None
-    rendered = render(truth, suite, sensor_seed, jammer, spoofer)
+    rendered = render(truth, suite, sensor_seed, jammer, spoofer, transform)
     meta = FlightMeta(
         mission_id=mission_id,
         flight_id=flight_id,

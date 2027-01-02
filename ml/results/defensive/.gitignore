@@ -1,0 +1,2 @@
+# pickled models are local artifacts (as in results/v2); metrics and summary are kept
+*.pkl

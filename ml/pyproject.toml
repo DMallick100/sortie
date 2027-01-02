@@ -12,6 +12,8 @@ dependencies = [
     "scikit-learn>=1.4",
     "matplotlib>=3.8",
     "pyulog>=1.1",
+    "stable-baselines3>=2.4.1",
+    "gymnasium>=1.0.0",
 ]
 
 [dependency-groups]

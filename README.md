@@ -113,8 +113,8 @@ The aircraft are live, so on rare occasions an extra aircraft conflict can appea
 | Suite | Count | Command |
 |---|---|---|
 | Web (Vitest) | 202 tests in 24 files | `cd web && npm test` |
-| Sim (pytest) | 523 tests, 99% line coverage (80% enforced) | `cd sim && uv run pytest` |
-| ML (pytest) | 24 tests: mission split, metrics, model smoke training, PX4 log mapping | `cd ml && uv run pytest` |
+| Sim (pytest) | 587 tests, 98% line coverage (80% enforced) | `cd sim && uv run pytest` |
+| ML (pytest) | 78 tests: mission split, metrics, model smoke training, PX4 log mapping | `cd ml && uv run pytest` |
 
 `make test` runs both. `make lint` type-checks and runs oxlint, ruff and ruff format. `make check`
 runs lint, tests and the production build. Some tests only exist to fail loudly: hostile CoT XML
@@ -155,6 +155,15 @@ Each step has a spec with its design notes, assumptions and API:
 - [Days 7–8: 4D deconfliction, live traffic, verified fixes](docs/day-07.md)
 - [Day 9: Cursor-on-Target adapter and the Lattice path](docs/day-09.md)
 - [Nav detector: GNSS jamming/spoofing detection on a simulated sensor layer (milestone 1), then round 2: a multi-constellation receiver and air-data model calibrated to real PX4 logs, five seeds with confidence intervals, and false alarms on fresh real flights](docs/nav-detector.md)
+
+### Offline navigation experiments
+
+- [Detector robustness under sensor faults](docs/defensive-detector.md)
+- [Navigation validation and opt-in synthetic corrections](docs/nav-validation.md)
+- [PPO vs. conventional rules, including independent replication](docs/rl-response.md)
+- [Replay of policy decisions](docs/decision-audit.md)
+
+Neither learned configuration consistently beat GNSS-first in the replication. These are simulator results, not flight validation. The historical experiments use the default sensor model. Raw logs, training datasets and local Python pickles are not distributed.
 
 ## License
 

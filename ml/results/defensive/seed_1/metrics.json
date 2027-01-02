@@ -1,0 +1,27 @@
+{
+  "seed": 1,
+  "thresholds": {
+    "gbm_px4": {
+      "threshold": 0.96,
+      "val_false_alarms_per_hour": 0.6252643025433452,
+      "val_false_alarms_per_hour_argmax": 78.13085241345975,
+      "val_hours": 36.78444444444447
+    },
+    "frozen_recalibrated": {
+      "threshold": 0.99,
+      "val_false_alarms_per_hour": 0.6524497070017515,
+      "val_false_alarms_per_hour_argmax": 62.852655107835396,
+      "val_hours": 36.78444444444447
+    }
+  },
+  "frozen_threshold": 0.98,
+  "train_windows": 150000,
+  "train_class_counts": [
+    113024,
+    11754,
+    25222
+  ],
+  "val_macro_f1": 0.5563103069005223,
+  "boosting_iterations": 249,
+  "train_sec": 60.4
+}
